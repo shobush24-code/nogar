@@ -126,12 +126,19 @@ body{
 .choice-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choice-row button{text-align:center;font-weight:600}
 
-/* Yazma Satırı */
+/* Yazma ve Hint */
+.hint-box{
+  font-size:12px;color:#86efac;background:rgba(34,197,94,.12);
+  border:1px dashed rgba(34,197,94,.45);border-radius:10px;
+  padding:7px 10px;text-align:center;margin-bottom:6px
+}
+.hint-box b{color:#fff;letter-spacing:.2px}
 .reply-row{display:flex;gap:8px;align-items:center}
 .reply-row input{
   flex:1;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
   background:#111827;color:#fff;font:inherit;font-size:14px
 }
+.reply-row input.err{border-color:var(--red);animation:shake .28s}
 .reply-row button{
   padding:12px 16px;border-radius:12px;border:0;background:var(--green);
   color:#052e16;font:inherit;font-weight:700;font-size:14px;cursor:pointer;flex-shrink:0
@@ -228,7 +235,7 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
   <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
 
   <div class="statusbar">
-    <span id="clkSmall">05:26</span>
+    <span id="clkSmall">05:41</span>
     <div class="island"></div>
     <div class="battery"><span>5G</span><div class="bat-box"><div class="bat-fill"></div></div><span>81%</span></div>
   </div>
@@ -239,7 +246,7 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
 
     <section class="view home active" id="v-home">
       <div class="clock-wrap">
-        <div class="clock" id="clkBig">05:26</div>
+        <div class="clock" id="clkBig">05:41</div>
         <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
         <div class="hud" id="hud">M.E.K</div>
       </div>
@@ -286,6 +293,12 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
 
 <script>
 const lines = ["final düet.", "siktir git.", "baybay.", "hadi eyvallah.", "dosya kapandı.", "bir daha yazma."];
+const requiredPhrases = [
+  "ege dur lütfen",
+  "ege dur bi engelleme",
+  "bak konuşalım ege",
+  "son kez dinle"
+];
 const trapSequence = [
   { side: "in", text: "he demek beni yakaladın. yakaladığını sandın bay bay." },
   { side: "sys", text: "engellendiniz" },
@@ -319,17 +332,17 @@ const appMeta = Object.fromEntries([...gridApps, ...dockApps].map(([n, s, bg]) =
 
 const $ = id => document.getElementById(id);
 let tick, run = 0, notifTimer, lockTimer, barRaf, callTimer, note = "", song = 0;
-let waPhase = "init"; // init -> chatting -> ask -> done
+let waPhase = "init";
 let waCompleted = false;
 let currentApp = "";
 let missed = 0;
 let dmBoxRef = null;
-const WINDOW_MS = 7500;
+const WINDOW_MS = 4000; // 4 saniye
 
 const appState = {};
 const dmLogs = {};
 for (const a of chaseApps){
-  appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", note: "" };
+  appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", targetPhrase: "" };
   dmLogs[a] = [];
 }
 
@@ -337,6 +350,8 @@ const waLog = [];
 const photos = [200, 280, 20, 140, 330, 50];
 const paint = h => `linear-gradient(160deg,hsl(${h} 70% 65%),hsl(${h + 60} 60% 25%))`;
 const pick = () => lines[Math.floor(Math.random() * lines.length)];
+const pickPhrase = () => requiredPhrases[Math.floor(Math.random() * requiredPhrases.length)];
+const norm = s => s.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
 
 function syncHud(){
   if (!waCompleted){ $("hud").textContent = "M.E.K"; return; }
@@ -407,10 +422,11 @@ function openBriefWindow(targetApp){
   if (!waCompleted || appState[targetApp].lockedForever) return;
   for (const a of chaseApps) appState[a].window = false;
   const msg = pick();
+  const phrase = pickPhrase();
   appState[targetApp].window = true;
   appState[targetApp].blocked = false;
   appState[targetApp].msg = msg;
-  appState[targetApp].note = `Engel açıldı: "${msg}"`;
+  appState[targetApp].targetPhrase = phrase;
   notify(targetApp, msg);
   startGreenBar(WINDOW_MS);
   syncHud();
@@ -420,7 +436,6 @@ function openBriefWindow(targetApp){
     if (!appState[targetApp].window || appState[targetApp].lockedForever) return;
     appState[targetApp].window = false;
     appState[targetApp].blocked = true;
-    appState[targetApp].note = `Engellendiniz · "${msg}"`;
     dmLogs[targetApp].push({side:"in", text: msg});
     dmLogs[targetApp].push({side:"sys", text: "engellendiniz"});
     missed++;
@@ -470,25 +485,37 @@ function notify(app, text){
   n.replaceChildren(ic, txt);
   n.classList.add("show");
   clearTimeout(notifTimer);
-  notifTimer = setTimeout(() => n.classList.remove("show"), 3200);
+  notifTimer = setTimeout(() => n.classList.remove("show"), 3000);
   navigator.vibrate?.(120);
   shakePhone();
 }
 
 function buildReplyComposer(appName){
+  const st = appState[appName];
+  const target = st.targetPhrase || "ege dur lütfen";
+  const box = make("div");
+  const hint = make("div", "hint-box");
+  hint.append("Yaz: ", make("b", "", target));
+
   const wrap = make("div", "reply-row");
   const input = make("input");
   input.value = "";
-  input.placeholder = "Yaz ve gönder…";
+  input.placeholder = target;
   const sendBtn = btn("Gönder", () => {
-    const txt = input.value.trim();
-    if (!txt){ input.focus(); return; }
-    playFinalTrap(appName, txt);
+    if (norm(input.value) !== norm(target)){
+      input.classList.remove("err");
+      void input.offsetWidth;
+      input.classList.add("err");
+      input.focus();
+      return;
+    }
+    playFinalTrap(appName, input.value.trim());
   }, "");
   input.onkeydown = e => { if (e.key === "Enter") sendBtn.click(); };
   wrap.append(input, sendBtn);
-  setTimeout(() => input.focus(), 80);
-  return wrap;
+  box.append(hint, wrap);
+  setTimeout(() => input.focus(), 60);
+  return box;
 }
 
 function pushWa(side, text){
@@ -530,18 +557,13 @@ function triggerWaBlock(choice){
   pushWa("out", choice);
   setTimeout(() => {
     if (id !== run) return;
-    if (choice === "hayır"){
-      pushWa("in", "bilemedin evetti");
-    } else {
-      pushWa("in", "evetti zaten.");
-    }
+    pushWa("in", choice === "hayır" ? "bilemedin evetti" : "evetti zaten.");
     setTimeout(() => {
       if (id !== run) return;
       waPhase = "done";
       waCompleted = true;
       for (const a of chaseApps){
         appState[a].blocked = true;
-        appState[a].note = "engellendiniz";
       }
       appState.WhatsApp.msg = "baybay.";
       dmLogs.WhatsApp.push({side:"sys", text:"M.E.K sizi engelledi."});
@@ -587,8 +609,6 @@ function openWA(){
   }
   const st = appState.WhatsApp;
   if (st.window){
-    clearTimeout(lockTimer);
-    stopGreenBar();
     pushWa("in", st.msg);
     $("waStatus").textContent = "çevrimiçi · engel açıldı";
     renderWaReplies();
@@ -817,10 +837,8 @@ function openApp(name){
     shakePhone();
     add(row("engellendiniz", "Oyun bitti", "alert"));
   } else if (st.window){
-    clearTimeout(lockTimer);
-    stopGreenBar();
     $("appState").textContent = "AÇIK";
-    add(row(st.msg, "Cevabını yaz ve gönder", "caught"));
+    add(row(st.msg, "Süre bitmeden yaz!", "caught"));
     add(buildReplyComposer(name));
   } else {
     $("appState").textContent = "ENGELLİ";
@@ -857,7 +875,7 @@ function resetAll(){
   missed = 0;
   $("waStatus").textContent = "çevrimiçi";
   for (const a of chaseApps){
-    appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", note: "" };
+    appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", targetPhrase: "" };
     dmLogs[a].length = 0;
   }
   syncHud();
