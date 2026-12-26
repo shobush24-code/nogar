@@ -24,14 +24,14 @@ body{
   overflow:hidden;display:flex;flex-direction:column;position:relative
 }
 .timer-track{
-  position:absolute;top:0;left:0;right:0;height:5px;background:rgba(255,255,255,.08);
+  position:absolute;top:0;left:0;right:0;height:6px;background:rgba(255,255,255,.08);
   z-index:30;opacity:0;transition:opacity .2s
 }
 .timer-track.active{opacity:1}
 .timer-fill{
   height:100%;width:100%;
   background:linear-gradient(90deg,#22c55e,#4ade80,#a3e635);
-  box-shadow:0 0 12px rgba(34,197,94,.75);
+  box-shadow:0 0 12px rgba(34,197,94,.8);
   transform-origin:left center;
   transform:scaleX(1)
 }
@@ -127,18 +127,21 @@ body{
 .choice-row button{text-align:center;font-weight:600}
 
 /* Yazma ve Hint */
+.composer-box{display:flex;flex-direction:column;gap:8px;width:100%}
 .hint-box{
-  font-size:12px;color:#86efac;background:rgba(34,197,94,.12);
-  border:1px dashed rgba(34,197,94,.45);border-radius:10px;
-  padding:7px 10px;text-align:center;margin-bottom:6px
+  font-size:13px;color:#bbf7d0;background:rgba(34,197,94,.16);
+  border:1.5px solid rgba(34,197,94,.7);border-radius:12px;
+  padding:9px 12px;display:flex;justify-content:space-between;align-items:center;
+  box-shadow:0 0 14px rgba(34,197,94,.2)
 }
-.hint-box b{color:#fff;letter-spacing:.2px}
+.hint-box b{color:#fff;font-size:14.5px;letter-spacing:.2px}
+.hint-time{font-variant-numeric:tabular-nums;color:#4ade80;font-weight:700;font-size:13px}
 .reply-row{display:flex;gap:8px;align-items:center}
 .reply-row input{
   flex:1;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
   background:#111827;color:#fff;font:inherit;font-size:14px
 }
-.reply-row input.err{border-color:var(--red);animation:shake .28s}
+.reply-row input.err{border-color:var(--red);box-shadow:0 0 0 2px rgba(239,68,68,.35);animation:shake .28s}
 .reply-row button{
   padding:12px 16px;border-radius:12px;border:0;background:var(--green);
   color:#052e16;font:inherit;font-weight:700;font-size:14px;cursor:pointer;flex-shrink:0
@@ -235,7 +238,7 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
   <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
 
   <div class="statusbar">
-    <span id="clkSmall">05:41</span>
+    <span id="clkSmall">05:44</span>
     <div class="island"></div>
     <div class="battery"><span>5G</span><div class="bat-box"><div class="bat-fill"></div></div><span>81%</span></div>
   </div>
@@ -246,7 +249,7 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
 
     <section class="view home active" id="v-home">
       <div class="clock-wrap">
-        <div class="clock" id="clkBig">05:41</div>
+        <div class="clock" id="clkBig">05:44</div>
         <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
         <div class="hud" id="hud">M.E.K</div>
       </div>
@@ -337,7 +340,9 @@ let waCompleted = false;
 let currentApp = "";
 let missed = 0;
 let dmBoxRef = null;
-const WINDOW_MS = 4000; // 4 saniye
+let windowDeadline = 0;
+let activeTimeEl = null;
+const WINDOW_MS = 4000;
 
 const appState = {};
 const dmLogs = {};
@@ -378,15 +383,19 @@ function stopGreenBar(){
   cancelAnimationFrame(barRaf);
   $("timerTrack").classList.remove("active");
   $("timerFill").style.transform = "scaleX(0)";
+  activeTimeEl = null;
 }
 function startGreenBar(durationMs){
   stopGreenBar();
   const track = $("timerTrack"), fill = $("timerFill");
   track.classList.add("active");
   const start = performance.now();
+  windowDeadline = start + durationMs;
   function frame(now){
-    const ratio = Math.max(0, 1 - (now - start) / durationMs);
+    const remain = Math.max(0, windowDeadline - now);
+    const ratio = remain / durationMs;
     fill.style.transform = `scaleX(${ratio})`;
+    if (activeTimeEl) activeTimeEl.textContent = `${(remain / 1000).toFixed(1)}s`;
     if (ratio > 0) barRaf = requestAnimationFrame(frame);
     else track.classList.remove("active");
   }
@@ -402,6 +411,7 @@ function showView(id){
 function goHome(){
   $("callView").classList.remove("active");
   clearTimeout(callTimer);
+  activeTimeEl = null;
   if (waCompleted && currentApp && chaseApps.includes(currentApp)){
     const st = appState[currentApp];
     if (!st.lockedForever && !st.window){
@@ -493,14 +503,20 @@ function notify(app, text){
 function buildReplyComposer(appName){
   const st = appState[appName];
   const target = st.targetPhrase || "ege dur lütfen";
-  const box = make("div");
+  const box = make("div", "composer-box");
+
   const hint = make("div", "hint-box");
-  hint.append("Yaz: ", make("b", "", target));
+  const hintLeft = make("span");
+  hintLeft.append("Yaz: ", make("b", "", target));
+  const timeBadge = make("span", "hint-time", `${Math.max(0, (windowDeadline - performance.now()) / 1000).toFixed(1)}s`);
+  activeTimeEl = timeBadge;
+  hint.append(hintLeft, timeBadge);
 
   const wrap = make("div", "reply-row");
   const input = make("input");
   input.value = "";
   input.placeholder = target;
+  input.autocomplete = "off";
   const sendBtn = btn("Gönder", () => {
     if (norm(input.value) !== norm(target)){
       input.classList.remove("err");
@@ -514,7 +530,7 @@ function buildReplyComposer(appName){
   input.onkeydown = e => { if (e.key === "Enter") sendBtn.click(); };
   wrap.append(input, sendBtn);
   box.append(hint, wrap);
-  setTimeout(() => input.focus(), 60);
+  setTimeout(() => input.focus(), 50);
   return box;
 }
 
