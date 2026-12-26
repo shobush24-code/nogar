@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefon — M.E.K</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06080f;--phone:#090b12;--ink:#f4f6fb;--muted:#8d96ad;
+  --line:rgba(255,255,255,.12);--glass:rgba(255,255,255,.06);
+  --red:#ef4444;--green:#22c55e;--wa:#0b141a;--wa-in:#202c33;--wa-out:#005c4b;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:Figtree,system-ui,sans-serif;
+  background:radial-gradient(circle at 50% 0%,#1d2540,var(--bg) 68%);
+  color:var(--ink);min-height:100dvh;display:grid;place-items:center;padding:12px
+}
+.phone{
+  width:min(396px,100%);height:min(840px,96dvh);background:var(--phone);
+  border-radius:48px;border:6px solid #262c3f;
+  box-shadow:0 0 0 1px #ffffff1f,0 40px 100px #000d,inset 0 0 0 1px #000;
+  overflow:hidden;display:flex;flex-direction:column;position:relative
+}
+.timer-track{
+  position:absolute;top:0;left:0;right:0;height:5px;background:rgba(255,255,255,.08);
+  z-index:30;opacity:0;transition:opacity .2s
+}
+.timer-track.active{opacity:1}
+.timer-fill{
+  height:100%;width:100%;
+  background:linear-gradient(90deg,#22c55e,#4ade80,#a3e635);
+  box-shadow:0 0 12px rgba(34,197,94,.75);
+  transform-origin:left center;
+  transform:scaleX(1)
+}
+.statusbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 22px 6px;font-size:12px;font-weight:600;
+  background:rgba(0,0,0,.42);z-index:20
+}
+.island{width:96px;height:24px;background:#000;border-radius:999px;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.phone.shake .island{width:128px}
+.battery{display:flex;align-items:center;gap:5px}
+.bat-box{width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;padding:1.5px;display:flex;align-items:center}
+.bat-fill{width:81%;height:100%;background:#fff;border-radius:1px}
+.screen{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.active{display:flex;animation:open .28s cubic-bezier(.22,1,.36,1)}
+@keyframes open{from{opacity:0;transform:scale(.95)}}
+
+/* Home */
+.home{
+  padding:24px 18px 14px;
+  background:
+    radial-gradient(circle at 18% 12%,#3b1c5c 0%,transparent 48%),
+    radial-gradient(circle at 86% 78%,#0c433e 0%,transparent 48%),
+    #0b0e17;
+  justify-content:space-between
+}
+.clock-wrap{text-align:center;margin-top:8px}
+.clock{font-size:66px;font-weight:700;letter-spacing:-1.8px;line-height:1;font-variant-numeric:tabular-nums}
+.date{color:var(--muted);font-size:13px;margin-top:6px}
+.hud{
+  margin-top:12px;display:inline-flex;gap:10px;font-size:12px;color:#cbd5e1;
+  background:rgba(255,255,255,.07);border:1px solid var(--line);
+  padding:5px 13px;border-radius:999px;backdrop-filter:blur(10px)
+}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;margin-bottom:20px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;background:none;border:none;color:var(--ink);font:inherit;font-size:11px;position:relative}
+.icon{
+  width:60px;height:60px;border-radius:19px;display:grid;place-items:center;
+  font-weight:700;font-size:27px;color:#fff;
+  box-shadow:inset 0 1px 0 #ffffff4d,0 10px 22px #0007;
+  transition:transform .24s cubic-bezier(.34,1.56,.64,1),filter .2s
+}
+.app:hover .icon{filter:brightness(1.12);transform:translateY(-3px)}
+.app:active .icon{transform:scale(.88)}
+.badge{
+  position:absolute;top:-3px;right:6px;width:16px;height:16px;border-radius:50%;
+  background:var(--green);border:2px solid #0b0e17;box-shadow:0 0 10px #22c55e;
+  display:none
+}
+.app.has-window .badge{display:block;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.22)}}
+.dock{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px;
+  border-radius:28px;background:rgba(255,255,255,.09);
+  border:1px solid #ffffff1f;backdrop-filter:blur(18px)
+}
+
+/* Bildirim: tamamen tıklanamaz */
+.notif{
+  position:absolute;top:10px;left:10px;right:10px;z-index:25;
+  padding:11px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(28,34,50,.94);backdrop-filter:blur(14px);
+  color:#fff;font:inherit;display:flex;align-items:center;gap:10px;
+  text-align:left;transform:translateY(-170%);visibility:hidden;
+  transition:.32s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;user-select:none;
+}
+.notif.show{transform:none;visibility:visible}
+.notif-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;color:#fff;flex-shrink:0}
+.notif-txt{font-size:13.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notif-txt em{font-style:italic;color:#cbd5e1}
+
+/* WhatsApp */
+.wa{background:var(--wa)}
+.wa-top{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:#1f2c34;border-bottom:1px solid rgba(255,255,255,.06)}
+.wa-top-l{display:flex;align-items:center;gap:10px}
+.wa-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#1d4ed8);display:grid;place-items:center;font-weight:700;font-size:11px}
+.wa-top b{display:block;font-size:14.5px}
+.wa-top small{color:#8696a0;font-size:11px}
+.wa-top button{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font:inherit;font-size:11px;cursor:pointer}
+.wa-chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 0);background-size:18px 18px;min-height:0;scroll-behavior:smooth}
+.wa-chat>:first-child{margin-top:auto}
+.b{max-width:82%;padding:10px 13px;border-radius:18px;font-size:14px;line-height:1.4;box-shadow:0 1px 2px #0005}
+.b.in{align-self:flex-start;background:var(--wa-in);border-top-left-radius:5px}
+.b.out{align-self:flex-end;background:var(--wa-out);border-top-right-radius:5px}
+.sys{align-self:center;background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.35);padding:6px 12px;border-radius:999px;font-size:12px;text-align:center}
+.sys.ok{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.3)}
+.wa-replies{padding:10px 12px;background:#1f2c34;display:flex;flex-direction:column;gap:7px}
+.wa-replies button{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#111b21;color:#fff;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;transition:background .15s}
+.wa-replies button:hover{background:#18262f}
+.choice-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice-row button{text-align:center;font-weight:600}
+
+/* Yazma Satırı */
+.reply-row{display:flex;gap:8px;align-items:center}
+.reply-row input{
+  flex:1;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
+  background:#111827;color:#fff;font:inherit;font-size:14px
+}
+.reply-row button{
+  padding:12px 16px;border-radius:12px;border:0;background:var(--green);
+  color:#052e16;font:inherit;font-weight:700;font-size:14px;cursor:pointer;flex-shrink:0
+}
+
+/* Other Apps */
+.app-top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(15,18,27,.94);backdrop-filter:blur(10px)}
+.app-top b{font-size:15px}
+.app-top span{min-width:84px;text-align:right;font-size:11px;font-weight:600}
+.app-top button{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.app-body{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;background:#0c0f17;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.app-body>*{flex-shrink:0}
+.drop{padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line);animation:rise .25s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.drop small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+.drop b{font-size:15px;display:block}
+.drop.alert{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.13)}
+.drop.alert b{color:#fca5a5;font-size:19px}
+.drop.caught{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.14)}
+.drop.caught b{color:#86efac;font-size:19px}
+
+.chat-head{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line)
+}
+.chat-head .wa-av{width:36px;height:36px;font-size:11px}
+.chat-head b{font-size:14.5px;display:block}
+.chat-head small{color:var(--muted);font-size:11.5px}
+
+.dm-thread{
+  display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;
+  border:1px solid var(--line);background:#121724;max-height:360px;overflow-y:auto;flex:1
+}
+.dm-bubble{max-width:82%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.35}
+.dm-bubble.in{align-self:flex-start;background:#22293d}
+.dm-bubble.out{align-self:flex-end;background:#3730a3;color:#fff}
+
+/* Arama Sahnesi Overlay */
+.call-view{
+  position:absolute;inset:0;z-index:22;display:none;flex-direction:column;
+  align-items:center;justify-content:space-between;padding:74px 24px 48px;
+  background:radial-gradient(circle at 50% 20%,#1e293b,#06080f 75%);
+  text-align:center
+}
+.call-view.active{display:flex;animation:open .25s ease}
+.call-av{
+  width:110px;height:110px;border-radius:50%;
+  background:linear-gradient(135deg,#0f766e,#1e3a8a);
+  display:grid;place-items:center;font-size:28px;font-weight:700;
+  box-shadow:0 0 0 12px rgba(255,255,255,.04),0 0 40px rgba(34,197,94,.2);
+  margin:0 auto 18px
+}
+.call-name{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.call-status{color:#94a3b8;font-size:15px;margin-top:8px}
+.call-status.missed{color:#fca5a5;font-weight:600}
+.call-end{
+  width:70px;height:70px;border-radius:50%;border:0;
+  background:var(--red);color:#fff;font-size:26px;cursor:pointer;
+  box-shadow:0 12px 28px rgba(239,68,68,.4)
+}
+
+.homebar{height:28px;display:grid;place-items:center;background:rgba(0,0,0,.42)}
+.homebar button{width:124px;height:5px;border-radius:999px;background:rgba(255,255,255,.55);border:none;cursor:pointer;transition:width .2s}
+.homebar button:hover{width:144px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.lock{position:absolute;inset:0;z-index:28;border:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:74px 0 34px;background:linear-gradient(160deg,#312e81,#0f172a 60%,#134e4a);color:#fff;font:inherit;cursor:pointer}
+.lock[hidden]{display:none}
+.key,.field{border:1px solid var(--line);border-radius:14px;padding:13px;background:#1b2030;color:#fff;font:inherit;font-size:14.5px;cursor:pointer;transition:transform .12s,background .15s}
+.key:hover{background:#242b40}
+.key:active{transform:scale(.96)}
+.key.red{background:var(--red);border-color:var(--red)}
+.key.green{background:#16a34a;border-color:#16a34a}
+.field{cursor:text;width:100%;resize:none}
+.finder{height:240px;border-radius:22px;display:grid;place-items:center;font-size:66px}
+.shutter{align-self:center;width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid #64748b;cursor:pointer}
+.shutter:active{transform:scale(.88)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.tiles>*{aspect-ratio:1;border:0;border-radius:8px}
+.thumb{height:140px;border-radius:16px;display:grid;place-items:center;font-size:34px;cursor:pointer}
+.display{font-size:40px;text-align:right;min-height:58px;overflow:hidden}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad.four{grid-template-columns:repeat(4,1fr)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px 2px;text-align:center}
+.today{background:var(--red);border-radius:99px}
+.center{text-align:center}
+progress{width:100%}
+button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
+
+  <div class="statusbar">
+    <span id="clkSmall">05:26</span>
+    <div class="island"></div>
+    <div class="battery"><span>5G</span><div class="bat-box"><div class="bat-fill"></div></div><span>81%</span></div>
+  </div>
+
+  <div class="screen">
+    <div class="notif" id="notif" aria-hidden="true"></div>
+    <button class="lock" id="lock"><span class="clock" id="clkLock"></span><span>Açmak için dokun</span></button>
+
+    <section class="view home active" id="v-home">
+      <div class="clock-wrap">
+        <div class="clock" id="clkBig">05:26</div>
+        <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
+        <div class="hud" id="hud">M.E.K</div>
+      </div>
+      <div>
+        <div class="grid" id="grid"></div>
+        <div class="dock" id="dock"></div>
+      </div>
+    </section>
+
+    <section class="view wa" id="v-wa">
+      <div class="wa-top">
+        <div class="wa-top-l">
+          <button onclick="goHome()">←</button>
+          <div class="wa-av">M.E.K</div>
+          <div><b>M.E.K</b><small id="waStatus">çevrimiçi</small></div>
+        </div>
+        <button onclick="resetAll()">Sıfırla</button>
+      </div>
+      <div class="wa-chat" id="waChat"></div>
+      <div class="wa-replies" id="waReplies"></div>
+    </section>
+
+    <section class="view" id="v-app">
+      <div class="app-top">
+        <button onclick="goHome()">← Ana Ekran</button>
+        <b id="appTitle">Uygulama</b>
+        <span id="appState" style="color:var(--muted)">aktif</span>
+      </div>
+      <div class="app-body" id="body"></div>
+    </section>
+
+    <div class="call-view" id="callView">
+      <div>
+        <div class="call-av">M.E.K</div>
+        <div class="call-name">M.E.K</div>
+        <div class="call-status" id="callStatus">M.E.K aranıyor…</div>
+      </div>
+      <button class="call-end" id="callEnd" aria-label="Aramayı kapat">✕</button>
+    </div>
+  </div>
+
+  <div class="homebar"><button aria-label="Ana Ekran" onclick="goHome()"></button></div>
+</div>
+
+<script>
+const lines = ["final düet.", "siktir git.", "baybay.", "hadi eyvallah.", "dosya kapandı.", "bir daha yazma."];
+const trapSequence = [
+  { side: "in", text: "he demek beni yakaladın. yakaladığını sandın bay bay." },
+  { side: "sys", text: "engellendiniz" },
+  { side: "sys", text: "engeliniz kaldırıldı." },
+  { side: "in", text: "final düet." },
+  { side: "sys", text: "engellendiniz" }
+];
+
+const chaseApps = ["WhatsApp", "Instagram", "TikTok", "X", "Mesajlar"];
+const gridApps = [
+  ["WhatsApp","💬","#1faf5a"],
+  ["Instagram","📸","linear-gradient(45deg,#f58529,#dd2a7b,#515bd4)"],
+  ["TikTok","🎵","#111"],
+  ["X","𝕏","#000"],
+  ["Galeri","🌄","linear-gradient(135deg,#f472b6,#fb923c)"],
+  ["YouTube","▶","#dc2626"],
+  ["Spotify","🎧","#15803d"],
+  ["Takvim","📅","#e2e8f0"],
+  ["Saat","⏰","#1e293b"],
+  ["Notlar","📝","#eab308"],
+  ["Hesap","🧮","#475569"],
+  ["Ayarlar","⚙️","#64748b"]
+];
+const dockApps = [
+  ["Telefon","📞","#22c55e"],
+  ["Mesajlar","✉️","#0ea5e9"],
+  ["Tarayıcı","🧭","#2563eb"],
+  ["Kamera","📷","#334155"]
+];
+const appMeta = Object.fromEntries([...gridApps, ...dockApps].map(([n, s, bg]) => [n, {sym:s, bg}]));
+
+const $ = id => document.getElementById(id);
+let tick, run = 0, notifTimer, lockTimer, barRaf, callTimer, note = "", song = 0;
+let waPhase = "init"; // init -> chatting -> ask -> done
+let waCompleted = false;
+let currentApp = "";
+let missed = 0;
+let dmBoxRef = null;
+const WINDOW_MS = 7500;
+
+const appState = {};
+const dmLogs = {};
+for (const a of chaseApps){
+  appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", note: "" };
+  dmLogs[a] = [];
+}
+
+const waLog = [];
+const photos = [200, 280, 20, 140, 330, 50];
+const paint = h => `linear-gradient(160deg,hsl(${h} 70% 65%),hsl(${h + 60} 60% 25%))`;
+const pick = () => lines[Math.floor(Math.random() * lines.length)];
+
+function syncHud(){
+  if (!waCompleted){ $("hud").textContent = "M.E.K"; return; }
+  const active = chaseApps.find(a => appState[a].window);
+  $("hud").textContent = active ? `${active} · açık` : `Kaçırılan: ${missed}`;
+  document.querySelectorAll(".app").forEach(el => {
+    const name = el.getAttribute("aria-label");
+    el.classList.toggle("has-window", Boolean(appState[name]?.window));
+  });
+}
+
+function syncClock(){
+  const now = new Date();
+  const hm = now.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
+  $("clkSmall").textContent = hm;
+  $("clkBig").textContent = hm;
+  $("clkLock").textContent = hm;
+  $("dateLbl").textContent = now.toLocaleDateString("tr-TR", {weekday:"long", day:"numeric", month:"long"});
+}
+syncClock();
+setInterval(syncClock, 15000);
+
+function stopGreenBar(){
+  cancelAnimationFrame(barRaf);
+  $("timerTrack").classList.remove("active");
+  $("timerFill").style.transform = "scaleX(0)";
+}
+function startGreenBar(durationMs){
+  stopGreenBar();
+  const track = $("timerTrack"), fill = $("timerFill");
+  track.classList.add("active");
+  const start = performance.now();
+  function frame(now){
+    const ratio = Math.max(0, 1 - (now - start) / durationMs);
+    fill.style.transform = `scaleX(${ratio})`;
+    if (ratio > 0) barRaf = requestAnimationFrame(frame);
+    else track.classList.remove("active");
+  }
+  barRaf = requestAnimationFrame(frame);
+}
+
+function showView(id){
+  clearInterval(tick);
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  $(id).classList.add("active");
+}
+
+function goHome(){
+  $("callView").classList.remove("active");
+  clearTimeout(callTimer);
+  if (waCompleted && currentApp && chaseApps.includes(currentApp)){
+    const st = appState[currentApp];
+    if (!st.lockedForever && !st.window){
+      const others = chaseApps.filter(a => a !== currentApp && !appState[a].lockedForever);
+      if (others.length){
+        const target = others[Math.floor(Math.random() * others.length)];
+        openBriefWindow(target);
+      }
+    }
+  }
+  currentApp = "";
+  dmBoxRef = null;
+  showView("v-home");
+  syncHud();
+}
+
+function openBriefWindow(targetApp){
+  if (!waCompleted || appState[targetApp].lockedForever) return;
+  for (const a of chaseApps) appState[a].window = false;
+  const msg = pick();
+  appState[targetApp].window = true;
+  appState[targetApp].blocked = false;
+  appState[targetApp].msg = msg;
+  appState[targetApp].note = `Engel açıldı: "${msg}"`;
+  notify(targetApp, msg);
+  startGreenBar(WINDOW_MS);
+  syncHud();
+
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(() => {
+    if (!appState[targetApp].window || appState[targetApp].lockedForever) return;
+    appState[targetApp].window = false;
+    appState[targetApp].blocked = true;
+    appState[targetApp].note = `Engellendiniz · "${msg}"`;
+    dmLogs[targetApp].push({side:"in", text: msg});
+    dmLogs[targetApp].push({side:"sys", text: "engellendiniz"});
+    missed++;
+    stopGreenBar();
+    syncHud();
+    if (currentApp === targetApp) openApp(targetApp);
+  }, WINDOW_MS);
+}
+
+function make(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function btn(text, fn, cls){
+  const b = make("button", cls || "key", text);
+  b.onclick = fn;
+  return b;
+}
+function add(...els){ $("body").append(...els); }
+function row(title, sub, cls){
+  const d = make("div", "drop" + (cls ? " " + cls : ""));
+  d.append(make("small", "", sub), make("b", "", title));
+  return d;
+}
+
+for (const [box, list, label] of [["grid", gridApps, true], ["dock", dockApps, false]]){
+  list.forEach(([name, sym, bg]) => {
+    const b = btn("", () => openApp(name), "app");
+    b.setAttribute("aria-label", name);
+    const i = make("div", "icon", sym);
+    i.style.background = bg;
+    b.append(i, make("span", "badge"));
+    if (label) b.append(make("span", "", name));
+    $(box).append(b);
+  });
+}
+
+function notify(app, text){
+  const n = $("notif");
+  const meta = appMeta[app] || {sym:"💬", bg:"#334155"};
+  const ic = make("div", "notif-ic", meta.sym);
+  ic.style.background = meta.bg;
+  const txt = make("div", "notif-txt");
+  txt.append("M.E.K : ", make("em", "", text));
+  n.replaceChildren(ic, txt);
+  n.classList.add("show");
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => n.classList.remove("show"), 3200);
+  navigator.vibrate?.(120);
+  shakePhone();
+}
+
+function buildReplyComposer(appName){
+  const wrap = make("div", "reply-row");
+  const input = make("input");
+  input.value = "";
+  input.placeholder = "Yaz ve gönder…";
+  const sendBtn = btn("Gönder", () => {
+    const txt = input.value.trim();
+    if (!txt){ input.focus(); return; }
+    playFinalTrap(appName, txt);
+  }, "");
+  input.onkeydown = e => { if (e.key === "Enter") sendBtn.click(); };
+  wrap.append(input, sendBtn);
+  setTimeout(() => input.focus(), 80);
+  return wrap;
+}
+
+function pushWa(side, text){
+  waLog.push({side, text});
+  renderWaLog();
+}
+function renderWaLog(){
+  const c = $("waChat");
+  c.replaceChildren(...waLog.map(m => {
+    const d = document.createElement("div");
+    d.className = m.side === "sys" ? (m.ok ? "sys ok" : "sys") : "b " + m.side;
+    d.textContent = m.text;
+    return d;
+  }));
+  c.scrollTop = c.scrollHeight;
+}
+
+async function runWaStoryAfterEfendim(){
+  const id = run;
+  waPhase = "chatting";
+  $("waReplies").replaceChildren();
+  pushWa("out", "efendim");
+  await new Promise(r => setTimeout(r, 650));
+  if (id !== run) return;
+  pushWa("in", "bir şey soracağım");
+  await new Promise(r => setTimeout(r, 850));
+  if (id !== run) return;
+  pushWa("in", "son zamanlarda garip hissediyorum");
+  await new Promise(r => setTimeout(r, 900));
+  if (id !== run) return;
+  pushWa("in", "aramız bozuk mu");
+  waPhase = "ask";
+  renderWaReplies();
+}
+
+function triggerWaBlock(choice){
+  const id = run;
+  $("waReplies").replaceChildren();
+  pushWa("out", choice);
+  setTimeout(() => {
+    if (id !== run) return;
+    if (choice === "hayır"){
+      pushWa("in", "bilemedin evetti");
+    } else {
+      pushWa("in", "evetti zaten.");
+    }
+    setTimeout(() => {
+      if (id !== run) return;
+      waPhase = "done";
+      waCompleted = true;
+      for (const a of chaseApps){
+        appState[a].blocked = true;
+        appState[a].note = "engellendiniz";
+      }
+      appState.WhatsApp.msg = "baybay.";
+      dmLogs.WhatsApp.push({side:"sys", text:"M.E.K sizi engelledi."});
+      pushWa("sys", "engellendiniz");
+      $("waStatus").textContent = "engellendiniz";
+      renderWaReplies();
+      syncHud();
+    }, 650);
+  }, 450);
+}
+
+function renderWaReplies(){
+  const r = $("waReplies");
+  r.replaceChildren();
+  if (waPhase === "init"){
+    r.append(btn("efendim", runWaStoryAfterEfendim));
+  } else if (waPhase === "ask"){
+    const rowEl = make("div", "choice-row");
+    rowEl.append(
+      btn("evet", () => triggerWaBlock("evet")),
+      btn("hayır", () => triggerWaBlock("hayır"))
+    );
+    r.append(rowEl);
+  } else if (waPhase === "done"){
+    const st = appState.WhatsApp;
+    if (st.window){
+      r.append(buildReplyComposer("WhatsApp"));
+    } else if (st.lockedForever){
+      r.append(btn("Kilitlendi", () => {}, "red"));
+    } else {
+      r.append(btn("Ana Ekrana Dön", goHome));
+    }
+  }
+}
+
+function openWA(){
+  currentApp = "WhatsApp";
+  showView("v-wa");
+  if (!waLog.length){
+    pushWa("in", "bi bakar mısın");
+    renderWaReplies();
+    return;
+  }
+  const st = appState.WhatsApp;
+  if (st.window){
+    clearTimeout(lockTimer);
+    stopGreenBar();
+    pushWa("in", st.msg);
+    $("waStatus").textContent = "çevrimiçi · engel açıldı";
+    renderWaReplies();
+  } else if (waCompleted){
+    $("waStatus").textContent = st.lockedForever ? "kilitli" : "engellendiniz";
+    renderWaReplies();
+  }
+}
+
+function renderDmOnly(appName){
+  if (!dmBoxRef) return;
+  dmBoxRef.replaceChildren();
+  if (!dmLogs[appName].length){
+    const empty = make("div", "sys ok", "M.E.K ile sohbet");
+    empty.style.margin = "auto";
+    dmBoxRef.append(empty);
+    return;
+  }
+  dmLogs[appName].forEach(m => {
+    if (m.side === "sys") dmBoxRef.append(make("div", "sys", m.text));
+    else dmBoxRef.append(make("div", "dm-bubble " + m.side, m.text));
+  });
+  dmBoxRef.scrollTop = dmBoxRef.scrollHeight;
+}
+
+async function playFinalTrap(appName, userText){
+  const id = run;
+  const st = appState[appName];
+  st.window = false;
+  st.blocked = true;
+  st.lockedForever = true;
+  clearTimeout(lockTimer);
+  stopGreenBar();
+  syncHud();
+
+  if (appName === "WhatsApp"){
+    pushWa("out", userText);
+    $("waReplies").replaceChildren(btn("…", () => {}, ""));
+  } else {
+    dmLogs[appName].push({side:"out", text: userText});
+    if (currentApp === appName) renderDmOnly(appName);
+  }
+  await new Promise(r => setTimeout(r, 450));
+
+  for (const step of trapSequence){
+    if (id !== run) return;
+    if (appName === "WhatsApp"){
+      pushWa(step.side, step.text);
+      $("waStatus").textContent = step.text === "engeliniz kaldırıldı." ? "çevrimiçi" : "engellendiniz";
+    } else {
+      dmLogs[appName].push(step);
+      if (currentApp === appName) renderDmOnly(appName);
+    }
+    notify(appName, step.text);
+    shakePhone();
+    await new Promise(r => setTimeout(r, 850));
+  }
+  if (appName === "WhatsApp") renderWaReplies();
+  else if (currentApp === appName) openApp(appName);
+}
+
+function startCallScene(){
+  const cv = $("callView"), cs = $("callStatus");
+  cv.classList.add("active");
+  cs.className = "call-status";
+  cs.textContent = "M.E.K aranıyor…";
+  clearTimeout(callTimer);
+  callTimer = setTimeout(() => {
+    cs.className = "call-status missed";
+    cs.textContent = "Arama Cevapsız.";
+    shakePhone();
+  }, 1900);
+}
+$("callEnd").onclick = () => {
+  clearTimeout(callTimer);
+  $("callView").classList.remove("active");
+};
+
+const screens = {
+  Kamera(){
+    const view = make("div", "finder");
+    view.style.background = paint(210);
+    const shutter = btn("", () => {
+      const h = Math.floor(Math.random() * 300);
+      photos.unshift(h);
+      view.style.background = paint(h);
+      $("appState").textContent = "Kaydedildi";
+    }, "shutter");
+    shutter.setAttribute("aria-label", "Fotoğraf çek");
+    add(view, shutter);
+  },
+  Galeri(){
+    const g = make("div", "tiles");
+    photos.forEach(h => { const t = make("div"); t.style.background = paint(h); g.append(t); });
+    add(g);
+  },
+  YouTube(){
+    [["Evde 10 dakikada makarna","Mutfak Notları · 1,2 Mn"],["Gece sürüşü, yağmur sesi","Sakin Kanal · 840 B"]].forEach(([t, c], i) => {
+      const thumb = make("div", "thumb", "▶");
+      thumb.style.background = paint(i * 110);
+      thumb.onclick = () => thumb.textContent = thumb.textContent === "▶" ? "❚❚" : "▶";
+      add(thumb, make("b", "", t), make("small", "", c));
+    });
+  },
+  Spotify(){
+    const songs = ["Gece Vardiyası", "Sessiz Mod", "Son Otobüs"];
+    const art = make("div", "finder", "🎶"), title = make("b", "center", songs[song]);
+    const bar = document.createElement("progress");
+    bar.max = 100; bar.value = 0;
+    art.style.background = paint(song * 120 + 100);
+    const play = btn("▶ Çal", () => {
+      clearInterval(tick);
+      if (play.textContent === "▶ Çal"){
+        play.textContent = "❚❚ Duraklat";
+        tick = setInterval(() => bar.value = (bar.value + 1) % 100, 300);
+      } else play.textContent = "▶ Çal";
+    });
+    add(art, title, bar, play, btn("Sonraki ⏭", () => { song = (song + 1) % songs.length; openApp("Spotify"); }));
+  },
+  Telefon(){
+    const num = make("div", "display", "M.E.K"), pad = make("div", "pad");
+    "123456789*0#".split("").forEach(k => pad.append(btn(k, () => { num.textContent = (num.textContent === "M.E.K" ? "" : num.textContent) + k; })));
+    add(num, pad, btn("📞 M.E.K'i Ara", startCallScene, "key green"));
+  },
+  "Tarayıcı"(){
+    const input = make("input", "field"), out = make("div", "drop", "Yeni sekme");
+    input.placeholder = "Ara veya adres yaz";
+    input.onkeydown = e => { if (e.key === "Enter" && input.value) out.textContent = `“${input.value}” için sonuç yok.`; };
+    add(input, out);
+  },
+  Notlar(){
+    const t = make("textarea", "field");
+    t.placeholder = "Not yaz…"; t.value = note; t.rows = 14;
+    t.oninput = () => note = t.value;
+    add(t);
+  },
+  Hesap(){
+    const d = make("div", "display", "0"), pad = make("div", "pad four");
+    let a = null, op = "", fresh = true;
+    const calc = (x, y) => op === "+" ? x + y : op === "−" ? x - y : op === "×" ? x * y : y === 0 ? NaN : x / y;
+    const show = n => Number.isFinite(n) ? String(+n.toPrecision(10)) : "Hata";
+    ["7","8","9","÷","4","5","6","×","1","2","3","−","C","0","=","+"].forEach(k => pad.append(btn(k, () => {
+      if (k === "C"){ a = null; op = ""; fresh = true; d.textContent = "0"; }
+      else if (/\d/.test(k)){ d.textContent = fresh || d.textContent === "0" ? k : (d.textContent + k).slice(0, 12); fresh = false; }
+      else {
+        if (op && !fresh) d.textContent = show(calc(a, +d.textContent));
+        a = +d.textContent || 0;
+        op = k === "=" ? "" : k;
+        fresh = true;
+      }
+    })));
+    add(d, pad);
+  },
+  Saat(){
+    const d = make("div", "display", "0.0");
+    let t = 0;
+    const go = btn("Başlat", () => {
+      clearInterval(tick);
+      if (go.textContent === "Başlat"){
+        go.textContent = "Durdur";
+        const from = Date.now() - t;
+        tick = setInterval(() => { t = Date.now() - from; d.textContent = (t / 1000).toFixed(1); }, 100);
+      } else go.textContent = "Başlat";
+    });
+    add(d, go, btn("Sıfırla", () => openApp("Saat")));
+  },
+  Takvim(){
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth(), g = make("div", "cal");
+    ["Pt","Sa","Ça","Pe","Cu","Ct","Pz"].forEach(x => g.append(make("small", "", x)));
+    for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) g.append(make("span"));
+    for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) g.append(make("span", n === now.getDate() ? "today" : "", n));
+    add(make("b", "", now.toLocaleDateString("tr-TR", {month:"long", year:"numeric"})), g);
+  },
+  Ayarlar(){
+    const input = make("input", "field");
+    input.placeholder = "Kendi repliğini yaz"; input.maxLength = 40;
+    add(input,
+      btn("Repliği ekle", () => { const v = input.value.trim(); if (!v) return; lines.push(v); input.value = ""; $("appState").textContent = "Eklendi"; }),
+      btn("Telefonu sıfırla", resetAll, "key red"));
+  }
+};
+
+function openApp(name){
+  if (name === "WhatsApp") return openWA();
+  currentApp = name;
+  $("appTitle").textContent = name;
+  $("body").replaceChildren();
+  showView("v-app");
+
+  if (!chaseApps.includes(name)){
+    $("appState").textContent = name === "Kamera" ? "hazır" : "aktif";
+    return screens[name]();
+  }
+
+  const head = make("div", "chat-head");
+  const av = make("div", "wa-av", "M.E.K");
+  const info = make("div");
+  info.append(make("b", "", "M.E.K"), make("small", "", waCompleted ? (appState[name].window ? "çevrimiçi" : "son görülme yok") : "çevrimiçi"));
+  head.append(av, info);
+  add(head);
+
+  if (!waCompleted){
+    $("appState").textContent = "çevrimiçi";
+    dmBoxRef = make("div", "dm-thread");
+    add(dmBoxRef);
+    renderDmOnly(name);
+    const wrap = make("div", "reply-row");
+    const inp = make("input");
+    inp.placeholder = "Mesaj yaz…";
+    const send = btn("Gönder", () => {
+      const v = inp.value.trim();
+      if (!v) return;
+      dmLogs[name].push({side:"out", text:v});
+      inp.value = "";
+      renderDmOnly(name);
+    }, "");
+    inp.onkeydown = e => { if (e.key === "Enter") send.click(); };
+    wrap.append(inp, send);
+    add(wrap);
+    return;
+  }
+
+  const st = appState[name];
+  if (st.lockedForever){
+    $("appState").textContent = "KİLİTLİ";
+    shakePhone();
+    add(row("engellendiniz", "Oyun bitti", "alert"));
+  } else if (st.window){
+    clearTimeout(lockTimer);
+    stopGreenBar();
+    $("appState").textContent = "AÇIK";
+    add(row(st.msg, "Cevabını yaz ve gönder", "caught"));
+    add(buildReplyComposer(name));
+  } else {
+    $("appState").textContent = "ENGELLİ";
+    shakePhone();
+    add(row("engellendiniz", `${name} · M.E.K`, "alert"));
+    add(btn("Ana Ekrana Dön", goHome));
+  }
+
+  dmBoxRef = make("div", "dm-thread");
+  add(dmBoxRef);
+  renderDmOnly(name);
+}
+
+$("lock").onclick = () => $("lock").hidden = true;
+
+function shakePhone(){
+  const p = $("phone");
+  p.classList.remove("shake");
+  void p.offsetWidth;
+  p.classList.add("shake");
+}
+
+function resetAll(){
+  run++;
+  clearTimeout(notifTimer);
+  clearTimeout(lockTimer);
+  clearTimeout(callTimer);
+  stopGreenBar();
+  $("notif").classList.remove("show");
+  $("callView").classList.remove("active");
+  waLog.length = 0;
+  waPhase = "init";
+  waCompleted = false;
+  missed = 0;
+  $("waStatus").textContent = "çevrimiçi";
+  for (const a of chaseApps){
+    appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", note: "" };
+    dmLogs[a].length = 0;
+  }
+  syncHud();
+  openWA();
+}
+
+setTimeout(() => {
+  if (!waLog.length && !waCompleted) notify("WhatsApp", "bi bakar mısın");
+}, 500);
+</script>
+</body>
+</html>
