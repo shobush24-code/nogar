@@ -7,39 +7,73 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#06080f;--phone:#090b12;--ink:#f4f6fb;--muted:#8d96ad;
+  --bg:#05070d;--phone:#090b12;--ink:#f4f6fb;--muted:#8d96ad;
   --line:rgba(255,255,255,.12);--glass:rgba(255,255,255,.06);
   --red:#ef4444;--green:#22c55e;--wa:#0b141a;--wa-in:#202c33;--wa-out:#005c4b;
+  --sweat:0;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body,button,input,textarea{
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='36' viewBox='0 0 28 36'%3E%3Cpath d='M11 2c2.2 0 4 1.8 4 4v12l7.5 1.8c2.1.5 3.5 2.5 3.2 4.7l-1.4 8.2c-.3 1.9-2 3.3-3.9 3.3H10.5c-2 0-3.8-1.4-4.2-3.3L3.3 21.5c-.5-2.1 1-4.2 3.1-4.4L7 17V6c0-2.2 1.8-4 4-4z' fill='%23f3c6a5' stroke='%231a120e' stroke-width='2'/%3E%3C/svg%3E") 10 2,auto;
+}
 body{
   font-family:Figtree,system-ui,sans-serif;
   background:radial-gradient(circle at 50% 0%,#1d2540,var(--bg) 68%);
-  color:var(--ink);min-height:100dvh;display:grid;place-items:center;padding:12px
+  color:var(--ink);min-height:100dvh;display:grid;place-items:center;padding:12px;overflow:hidden
 }
+.stage{
+  position:relative;width:min(440px,100%);height:min(880px,97dvh);
+  display:grid;place-items:center
+}
+/* Telefon arka katmanda */
 .phone{
-  width:min(396px,100%);height:min(840px,96dvh);background:var(--phone);
+  position:relative;z-index:2;
+  width:min(392px,94%);height:min(830px,96dvh);background:var(--phone);
   border-radius:48px;border:6px solid #262c3f;
   box-shadow:0 0 0 1px #ffffff1f,0 40px 100px #000d,inset 0 0 0 1px #000;
-  overflow:hidden;display:flex;flex-direction:column;position:relative
+  overflow:hidden;display:flex;flex-direction:column
 }
-.timer-track{
-  position:absolute;top:0;left:0;right:0;height:6px;background:rgba(255,255,255,.08);
-  z-index:30;opacity:0;transition:opacity .2s
+/* Ön katman: telefonu tutan el çerçevesi + ter */
+.hand-overlay{
+  position:fixed;inset:0;z-index:40;pointer-events:none;
+  display:grid;place-items:center
 }
+.hand-frame{
+  position:relative;width:min(436px,99vw);height:min(872px,99dvh);
+  border-radius:64px;
+  box-shadow:
+    inset 0 0 0 14px rgba(186,126,92,.22),
+    inset 0 0 42px rgba(92,48,28,.35);
+}
+.hand-thumb-l,.hand-thumb-r{
+  position:absolute;bottom:92px;width:78px;height:148px;border-radius:44px;
+  background:linear-gradient(180deg,rgba(224,166,130,.36),rgba(148,88,58,.52));
+  filter:blur(1px);opacity:.78
+}
+.hand-thumb-l{left:-26px;transform:rotate(18deg)}
+.hand-thumb-r{right:-26px;transform:rotate(-18deg)}
+.sweat-layer{
+  position:absolute;inset:0;border-radius:54px;
+  background:
+    radial-gradient(circle at 18% 24%,rgba(186,230,253,calc(.08 + var(--sweat) * .22)) 0 4px,transparent 5px),
+    radial-gradient(circle at 82% 31%,rgba(186,230,253,calc(.08 + var(--sweat) * .22)) 0 5px,transparent 6px),
+    radial-gradient(circle at 28% 72%,rgba(186,230,253,calc(.06 + var(--sweat) * .2)) 0 3px,transparent 4px),
+    radial-gradient(circle at 74% 66%,rgba(186,230,253,calc(.07 + var(--sweat) * .24)) 0 4px,transparent 5px),
+    radial-gradient(ellipse at 50% 50%,transparent 62%,rgba(125,211,252,calc(var(--sweat) * .24)) 100%);
+  backdrop-filter:blur(calc(var(--sweat) * 1.4px));
+  transition:backdrop-filter .3s ease
+}
+/* Elin altını gizleyen alt perdeli maske */
+.palm-mask{
+  position:absolute;left:-12px;right:-12px;bottom:-18px;height:78px;
+  background:linear-gradient(180deg,transparent,rgba(8,9,13,.88) 45%,#05070d 100%);
+  border-radius:0 0 56px 56px
+}
+
+.timer-track{position:absolute;top:0;left:0;right:0;height:6px;background:rgba(255,255,255,.08);z-index:30;opacity:0;transition:opacity .2s}
 .timer-track.active{opacity:1}
-.timer-fill{
-  height:100%;width:100%;
-  background:linear-gradient(90deg,#22c55e,#4ade80,#a3e635);
-  box-shadow:0 0 12px rgba(34,197,94,.8);
-  transform-origin:left center;
-  transform:scaleX(1)
-}
-.statusbar{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:12px 22px 6px;font-size:12px;font-weight:600;
-  background:rgba(0,0,0,.42);z-index:20
-}
+.timer-fill{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#4ade80,#a3e635);transform-origin:left center;transform:scaleX(1)}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 6px;font-size:12px;font-weight:600;background:rgba(0,0,0,.42);z-index:20}
 .island{width:96px;height:24px;background:#000;border-radius:999px;transition:width .35s cubic-bezier(.22,1,.36,1)}
 .phone.shake .island{width:128px}
 .battery{display:flex;align-items:center;gap:5px}
@@ -50,350 +84,305 @@ body{
 .view.active{display:flex;animation:open .28s cubic-bezier(.22,1,.36,1)}
 @keyframes open{from{opacity:0;transform:scale(.95)}}
 
+/* Mod Seçme Ekranı */
+.mode-screen{
+  position:absolute;inset:0;z-index:35;background:radial-gradient(circle at 50% 10%,#1e293b,#06080f 75%);
+  padding:28px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:14px
+}
+.mode-screen[hidden]{display:none}
+.mode-cards{display:grid;gap:10px}
+.mode-card{
+  text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:#fff;font:inherit;display:flex;justify-content:space-between;align-items:center
+}
+.mode-card.sel{border-color:var(--green);background:rgba(34,197,94,.16)}
+.mode-card small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.mode-card b{font-size:15px}
+
 /* Home */
 .home{
   padding:24px 18px 14px;
-  background:
-    radial-gradient(circle at 18% 12%,#3b1c5c 0%,transparent 48%),
-    radial-gradient(circle at 86% 78%,#0c433e 0%,transparent 48%),
-    #0b0e17;
+  background:radial-gradient(circle at 18% 12%,#3b1c5c 0%,transparent 48%),radial-gradient(circle at 86% 78%,#0c433e 0%,transparent 48%),#0b0e17;
   justify-content:space-between
 }
 .clock-wrap{text-align:center;margin-top:8px}
-.clock{font-size:66px;font-weight:700;letter-spacing:-1.8px;line-height:1;font-variant-numeric:tabular-nums}
+.clock{font-size:64px;font-weight:700;letter-spacing:-1.8px;line-height:1;font-variant-numeric:tabular-nums}
 .date{color:var(--muted);font-size:13px;margin-top:6px}
-.hud{
-  margin-top:12px;display:inline-flex;gap:10px;font-size:12px;color:#cbd5e1;
-  background:rgba(255,255,255,.07);border:1px solid var(--line);
-  padding:5px 13px;border-radius:999px;backdrop-filter:blur(10px)
-}
+.hud{margin-top:12px;display:inline-flex;gap:10px;font-size:12px;color:#cbd5e1;background:rgba(255,255,255,.07);border:1px solid var(--line);padding:5px 13px;border-radius:999px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;margin-bottom:20px}
-.app{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;background:none;border:none;color:var(--ink);font:inherit;font-size:11px;position:relative}
-.icon{
-  width:60px;height:60px;border-radius:19px;display:grid;place-items:center;
-  font-weight:700;font-size:27px;color:#fff;
-  box-shadow:inset 0 1px 0 #ffffff4d,0 10px 22px #0007;
-  transition:transform .24s cubic-bezier(.34,1.56,.64,1),filter .2s
-}
-.app:hover .icon{filter:brightness(1.12);transform:translateY(-3px)}
-.app:active .icon{transform:scale(.88)}
-.badge{
-  position:absolute;top:-3px;right:6px;width:16px;height:16px;border-radius:50%;
-  background:var(--green);border:2px solid #0b0e17;box-shadow:0 0 10px #22c55e;
-  display:none
-}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:var(--ink);font:inherit;font-size:11px;position:relative}
+.icon{width:60px;height:60px;border-radius:19px;display:grid;place-items:center;font-weight:700;font-size:27px;color:#fff;box-shadow:inset 0 1px 0 #ffffff4d,0 10px 22px #0007}
+.badge{position:absolute;top:-3px;right:6px;width:16px;height:16px;border-radius:50%;background:var(--green);border:2px solid #0b0e17;display:none}
 .app.has-window .badge{display:block;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.22)}}
-.dock{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px;
-  border-radius:28px;background:rgba(255,255,255,.09);
-  border:1px solid #ffffff1f;backdrop-filter:blur(18px)
-}
+.dock{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px;border-radius:28px;background:rgba(255,255,255,.09);border:1px solid #ffffff1f}
 
-/* Bildirim: tamamen tıklanamaz */
-.notif{
-  position:absolute;top:10px;left:10px;right:10px;z-index:25;
-  padding:11px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.16);
-  background:rgba(28,34,50,.94);backdrop-filter:blur(14px);
-  color:#fff;font:inherit;display:flex;align-items:center;gap:10px;
-  text-align:left;transform:translateY(-170%);visibility:hidden;
-  transition:.32s cubic-bezier(.22,1,.36,1);
-  pointer-events:none;user-select:none;
-}
+.notif{position:absolute;top:10px;left:10px;right:10px;z-index:25;padding:11px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:rgba(28,34,50,.95);color:#fff;display:flex;align-items:center;gap:10px;transform:translateY(-170%);visibility:hidden;transition:.3s;pointer-events:none;user-select:none}
 .notif.show{transform:none;visibility:visible}
+.notif.bait{border-color:rgba(251,191,36,.65);background:rgba(56,42,14,.95)}
 .notif-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;color:#fff;flex-shrink:0}
-.notif-txt{font-size:13.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.notif-txt em{font-style:italic;color:#cbd5e1}
+.notif-txt{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* WhatsApp */
 .wa{background:var(--wa)}
-.wa-top{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:#1f2c34;border-bottom:1px solid rgba(255,255,255,.06)}
+.wa-top{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:#1f2c34}
 .wa-top-l{display:flex;align-items:center;gap:10px}
 .wa-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#1d4ed8);display:grid;place-items:center;font-weight:700;font-size:11px}
 .wa-top b{display:block;font-size:14.5px}
 .wa-top small{color:#8696a0;font-size:11px}
-.wa-top button{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font:inherit;font-size:11px;cursor:pointer}
-.wa-chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 0);background-size:18px 18px;min-height:0;scroll-behavior:smooth}
+.wa-top button{background:rgba(255,255,255,.09);color:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font:inherit;font-size:11px}
+.wa-chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0}
 .wa-chat>:first-child{margin-top:auto}
-.b{max-width:82%;padding:10px 13px;border-radius:18px;font-size:14px;line-height:1.4;box-shadow:0 1px 2px #0005}
-.b.in{align-self:flex-start;background:var(--wa-in);border-top-left-radius:5px}
-.b.out{align-self:flex-end;background:var(--wa-out);border-top-right-radius:5px}
-.sys{align-self:center;background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.35);padding:6px 12px;border-radius:999px;font-size:12px;text-align:center}
+.b{max-width:82%;padding:10px 13px;border-radius:18px;font-size:14px;line-height:1.4}
+.b.in{align-self:flex-start;background:var(--wa-in)}
+.b.out{align-self:flex-end;background:var(--wa-out)}
+.sys{align-self:center;background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.35);padding:6px 12px;border-radius:999px;font-size:12px}
 .sys.ok{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.3)}
 .wa-replies{padding:10px 12px;background:#1f2c34;display:flex;flex-direction:column;gap:7px}
-.wa-replies button{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#111b21;color:#fff;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;transition:background .15s}
-.wa-replies button:hover{background:#18262f}
+.wa-replies button{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#111b21;color:#fff;font:inherit;font-size:13.5px;text-align:left}
 .choice-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choice-row button{text-align:center;font-weight:600}
 
-/* Yazma ve Hint */
 .composer-box{display:flex;flex-direction:column;gap:8px;width:100%}
-.hint-box{
-  font-size:13px;color:#bbf7d0;background:rgba(34,197,94,.16);
-  border:1.5px solid rgba(34,197,94,.75);border-radius:12px;
-  padding:9px 12px;display:flex;justify-content:space-between;align-items:center;
-  box-shadow:0 0 14px rgba(34,197,94,.22)
-}
-.hint-box b{color:#fff;font-size:14.5px;letter-spacing:.2px}
-.hint-time{font-variant-numeric:tabular-nums;color:#4ade80;font-weight:700;font-size:13.5px}
+.hint-box{font-size:13px;color:#bbf7d0;background:rgba(34,197,94,.16);border:1.5px solid rgba(34,197,94,.75);border-radius:12px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center}
+.hint-box b{color:#fff;font-size:14.5px}
+.hint-time{font-variant-numeric:tabular-nums;color:#4ade80;font-weight:700}
 .reply-row{display:flex;gap:8px;align-items:center}
-.reply-row input{
-  flex:1;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
-  background:#111827;color:#fff;font:inherit;font-size:14px
-}
-.reply-row input.err{border-color:var(--red);box-shadow:0 0 0 2px rgba(239,68,68,.35);animation:shake .28s}
-.reply-row button{
-  padding:12px 16px;border-radius:12px;border:0;background:var(--green);
-  color:#052e16;font:inherit;font-weight:700;font-size:14px;cursor:pointer;flex-shrink:0
-}
+.reply-row input{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:#111827;color:#fff;font:inherit;font-size:14px}
+.reply-row input.err{border-color:var(--red);animation:shake .28s}
+.reply-row button{padding:12px 16px;border-radius:12px;border:0;background:var(--green);color:#052e16;font:inherit;font-weight:700;font-size:14px}
 
-/* Other Apps */
-.app-top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(15,18,27,.94);backdrop-filter:blur(10px)}
-.app-top b{font-size:15px}
-.app-top span{min-width:84px;text-align:right;font-size:11px;font-weight:600}
-.app-top button{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
-.app-body{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;background:#0c0f17;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.app-body>*{flex-shrink:0}
-.drop{padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line);animation:rise .25s ease}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.drop small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
-.drop b{font-size:15px;display:block}
+/* Apps */
+.app-top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(15,18,27,.94)}
+.app-top button{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px}
+.app-body{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;background:#0c0f17;min-height:0;overflow-y:auto}
+.drop{padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
 .drop.alert{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.13)}
-.drop.alert b{color:#fca5a5;font-size:19px}
 .drop.caught{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.14)}
-.drop.caught b{color:#86efac;font-size:19px}
-
-.chat-head{
-  display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;
-  background:rgba(255,255,255,.05);border:1px solid var(--line)
-}
-.chat-head .wa-av{width:36px;height:36px;font-size:11px}
-.chat-head b{font-size:14.5px;display:block}
-.chat-head small{color:var(--muted);font-size:11.5px}
-
-.dm-thread{
-  display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;
-  border:1px solid var(--line);background:#121724;max-height:360px;overflow-y:auto;flex:1
-}
-.dm-bubble{max-width:82%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.35}
+.chat-head{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.dm-thread{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;border:1px solid var(--line);background:#121724;max-height:320px;overflow-y:auto;flex:1}
+.dm-bubble{max-width:82%;padding:9px 12px;border-radius:16px;font-size:13.5px}
 .dm-bubble.in{align-self:flex-start;background:#22293d}
-.dm-bubble.out{align-self:flex-end;background:#3730a3;color:#fff}
+.dm-bubble.out{align-self:flex-end;background:#3730a3}
 
-/* Arama Sahnesi Overlay */
-.call-view{
-  position:absolute;inset:0;z-index:22;display:none;flex-direction:column;
-  align-items:center;justify-content:space-between;padding:74px 24px 48px;
-  background:radial-gradient(circle at 50% 20%,#1e293b,#06080f 75%);
-  text-align:center
-}
-.call-view.active{display:flex;animation:open .25s ease}
-.call-av{
-  width:110px;height:110px;border-radius:50%;
-  background:linear-gradient(135deg,#0f766e,#1e3a8a);
-  display:grid;place-items:center;font-size:28px;font-weight:700;
-  box-shadow:0 0 0 12px rgba(255,255,255,.04),0 0 40px rgba(34,197,94,.2);
-  margin:0 auto 18px
-}
-.call-name{font-size:26px;font-weight:700;letter-spacing:-.5px}
-.call-status{color:#94a3b8;font-size:15px;margin-top:8px}
-.call-status.missed{color:#fca5a5;font-weight:600}
-.call-end{
-  width:70px;height:70px;border-radius:50%;border:0;
-  background:var(--red);color:#fff;font-size:26px;cursor:pointer;
-  box-shadow:0 12px 28px rgba(239,68,68,.4)
-}
+/* Arama Sahnesi */
+.call-view{position:absolute;inset:0;z-index:26;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:74px 24px 48px;background:radial-gradient(circle at 50% 20%,#1e293b,#06080f 75%);text-align:center}
+.call-view.active{display:flex}
+.call-av{width:106px;height:106px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#1e3a8a);display:grid;place-items:center;font-size:26px;font-weight:700;margin:0 auto 14px}
+.call-actions{display:flex;gap:24px}
+.call-btn{width:68px;height:68px;border-radius:50%;border:0;color:#fff;font-size:24px}
+.call-end{background:var(--red)}
+.call-ans{background:var(--green)}
 
 .homebar{height:28px;display:grid;place-items:center;background:rgba(0,0,0,.42)}
-.homebar button{width:124px;height:5px;border-radius:999px;background:rgba(255,255,255,.55);border:none;cursor:pointer;transition:width .2s}
-.homebar button:hover{width:144px}
+.homebar button{width:124px;height:5px;border-radius:999px;background:rgba(255,255,255,.55);border:none}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-
-.lock{position:absolute;inset:0;z-index:28;border:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:74px 0 34px;background:linear-gradient(160deg,#312e81,#0f172a 60%,#134e4a);color:#fff;font:inherit;cursor:pointer}
-.lock[hidden]{display:none}
-.key,.field{border:1px solid var(--line);border-radius:14px;padding:13px;background:#1b2030;color:#fff;font:inherit;font-size:14.5px;cursor:pointer;transition:transform .12s,background .15s}
-.key:hover{background:#242b40}
-.key:active{transform:scale(.96)}
+.key,.field{border:1px solid var(--line);border-radius:14px;padding:12px;background:#1b2030;color:#fff;font:inherit;font-size:14px}
 .key.red{background:var(--red);border-color:var(--red)}
 .key.green{background:#16a34a;border-color:#16a34a}
-.field{cursor:text;width:100%;resize:none}
-.finder{height:240px;border-radius:22px;display:grid;place-items:center;font-size:66px}
-.shutter{align-self:center;width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid #64748b;cursor:pointer}
-.shutter:active{transform:scale(.88)}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.tiles>*{aspect-ratio:1;border:0;border-radius:8px}
-.thumb{height:140px;border-radius:16px;display:grid;place-items:center;font-size:34px;cursor:pointer}
-.display{font-size:40px;text-align:right;min-height:58px;overflow:hidden}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad.four{grid-template-columns:repeat(4,1fr)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px 2px;text-align:center}
-.today{background:var(--red);border-radius:99px}
-.center{text-align:center}
-progress{width:100%}
-button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.field{width:100%}
+.lb-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13px}
 </style>
 </head>
 <body>
-<div class="phone" id="phone">
-  <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
-
-  <div class="statusbar">
-    <span id="clkSmall">05:49</span>
-    <div class="island"></div>
-    <div class="battery"><span>5G</span><div class="bat-box"><div class="bat-fill"></div></div><span>81%</span></div>
-  </div>
-
-  <div class="screen">
-    <div class="notif" id="notif" aria-hidden="true"></div>
-    <button class="lock" id="lock"><span class="clock" id="clkLock"></span><span>Açmak için dokun</span></button>
-
-    <section class="view home active" id="v-home">
-      <div class="clock-wrap">
-        <div class="clock" id="clkBig">05:49</div>
-        <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
-        <div class="hud" id="hud">M.E.K</div>
-      </div>
-      <div>
-        <div class="grid" id="grid"></div>
-        <div class="dock" id="dock"></div>
-      </div>
-    </section>
-
-    <section class="view wa" id="v-wa">
-      <div class="wa-top">
-        <div class="wa-top-l">
-          <button onclick="goHome()">←</button>
-          <div class="wa-av">M.E.K</div>
-          <div><b>M.E.K</b><small id="waStatus">çevrimiçi</small></div>
-        </div>
-        <button onclick="resetAll()">Sıfırla</button>
-      </div>
-      <div class="wa-chat" id="waChat"></div>
-      <div class="wa-replies" id="waReplies"></div>
-    </section>
-
-    <section class="view" id="v-app">
-      <div class="app-top">
-        <button onclick="goHome()">← Ana Ekran</button>
-        <b id="appTitle">Uygulama</b>
-        <span id="appState" style="color:var(--muted)">aktif</span>
-      </div>
-      <div class="app-body" id="body"></div>
-    </section>
-
-    <div class="call-view" id="callView">
-      <div>
-        <div class="call-av">M.E.K</div>
-        <div class="call-name">M.E.K</div>
-        <div class="call-status" id="callStatus">M.E.K aranıyor…</div>
-      </div>
-      <button class="call-end" id="callEnd" aria-label="Aramayı kapat">✕</button>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="statusbar">
+      <span id="clkSmall">06:08</span>
+      <div class="island"></div>
+      <div class="battery"><span>5G</span><div class="bat-box"><div class="bat-fill"></div></div><span>81%</span></div>
     </div>
-  </div>
 
-  <div class="homebar"><button aria-label="Ana Ekran" onclick="goHome()"></button></div>
+    <div class="screen">
+      <div class="notif" id="notif" aria-hidden="true"></div>
+
+      <div class="mode-screen" id="modeScreen">
+        <div>
+          <h2 style="font-size:24px">Mod Seç</h2>
+          <p style="color:var(--muted);font-size:13px;margin-top:4px">Süre, ter ve sarsıntı modlara göre değişir.</p>
+          <div class="mode-cards" id="modeCards" style="margin-top:14px"></div>
+        </div>
+        <div>
+          <div id="modeLb" style="display:grid;gap:6px;margin-bottom:12px"></div>
+          <button class="key green" style="width:100%" onclick="startWithMode()">Oyunu Başlat</button>
+        </div>
+      </div>
+
+      <section class="view home active" id="v-home">
+        <div class="clock-wrap">
+          <div class="clock" id="clkBig">06:08</div>
+          <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
+          <div class="hud" id="hud">M.E.K</div>
+        </div>
+        <div>
+          <div class="grid" id="grid"></div>
+          <div class="dock" id="dock"></div>
+        </div>
+      </section>
+
+      <section class="view wa" id="v-wa">
+        <div class="wa-top">
+          <div class="wa-top-l">
+            <button onclick="goHome()">←</button>
+            <div class="wa-av">M.E.K</div>
+            <div><b>M.E.K</b><small id="waStatus">çevrimiçi</small></div>
+          </div>
+          <button onclick="openModeScreen()">Modlar</button>
+        </div>
+        <div class="wa-chat" id="waChat"></div>
+        <div class="wa-replies" id="waReplies"></div>
+      </section>
+
+      <section class="view" id="v-app">
+        <div class="app-top">
+          <button onclick="goHome()">← Ana Ekran</button>
+          <b id="appTitle">Uygulama</b>
+          <span id="appState" style="color:var(--muted);font-size:11px">aktif</span>
+        </div>
+        <div class="app-body" id="body"></div>
+      </section>
+
+      <div class="call-view" id="callView">
+        <div>
+          <div class="call-av">M.E.K</div>
+          <div class="call-name">M.E.K</div>
+          <div class="call-status" id="callStatus" style="color:#94a3b8;margin-top:8px">Gelen arama…</div>
+        </div>
+        <div class="call-actions">
+          <button class="call-btn call-ans" id="callAnswer">✓</button>
+          <button class="call-btn call-end" id="callEnd">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="homebar"><button aria-label="Ana Ekran" onclick="goHome()"></button></div>
+  </div>
+</div>
+
+<div class="hand-overlay" aria-hidden="true">
+  <div class="hand-frame">
+    <div class="sweat-layer"></div>
+    <div class="hand-thumb-l"></div>
+    <div class="hand-thumb-r"></div>
+    <div class="palm-mask"></div>
+  </div>
 </div>
 
 <script>
-const lines = ["final düet.", "siktir git.", "baybay.", "hadi eyvallah.", "dosya kapandı.", "bir daha yazma."];
-const requiredPhrases = [
-  "ege dur lütfen",
-  "ege dur bi engelleme",
-  "bak konuşalım ege",
-  "son kez dinle"
-];
-const trapSequence = [
-  { side: "in", text: "he demek beni yakaladın. yakaladığını sandın bay bay." },
-  { side: "sys", text: "engellendiniz" },
-  { side: "sys", text: "engeliniz kaldırıldı." },
-  { side: "in", text: "final düet." },
-  { side: "sys", text: "engellendiniz" }
-];
+const MODES = {
+  rahat:   { label: "Rahat",   ms: 5500, sweat: 0.25, baitChance: 0.15, mult: 0.8 },
+  normal:  { label: "Normal",  ms: 4000, sweat: 0.55, baitChance: 0.30, mult: 1.0 },
+  terleten:{ label: "Terleten",ms: 2400, sweat: 0.85, baitChance: 0.45, mult: 1.4 },
+  kabus:   { label: "Kâbus",   ms: 1500, sweat: 1.00, baitChance: 0.60, mult: 2.0 }
+};
+let selectedMode = "normal";
+let WINDOW_MS = MODES[selectedMode].ms;
 
+const lines = ["final düet.", "siktir git.", "baybay.", "hadi eyvallah.", "dosya kapandı.", "bir daha yazma."];
+const requiredPhrases = ["ege dur lütfen", "ege dur bi engelleme", "bak konuşalım ege", "son kez dinle"];
 const chaseApps = ["WhatsApp", "Instagram", "TikTok", "X", "Mesajlar"];
 const gridApps = [
-  ["WhatsApp","💬","#1faf5a"],
-  ["Instagram","📸","linear-gradient(45deg,#f58529,#dd2a7b,#515bd4)"],
-  ["TikTok","🎵","#111"],
-  ["X","𝕏","#000"],
-  ["Galeri","🌄","linear-gradient(135deg,#f472b6,#fb923c)"],
-  ["YouTube","▶","#dc2626"],
-  ["Spotify","🎧","#15803d"],
-  ["Takvim","📅","#e2e8f0"],
-  ["Saat","⏰","#1e293b"],
-  ["Notlar","📝","#eab308"],
-  ["Hesap","🧮","#475569"],
-  ["Ayarlar","⚙️","#64748b"]
+  ["WhatsApp","💬","#1faf5a"],["Instagram","📸","linear-gradient(45deg,#f58529,#dd2a7b,#515bd4)"],
+  ["TikTok","🎵","#111"],["X","𝕏","#000"],["Galeri","🌄","linear-gradient(135deg,#f472b6,#fb923c)"],
+  ["YouTube","▶","#dc2626"],["Spotify","🎧","#15803d"],["Takvim","📅","#e2e8f0"],
+  ["Saat","⏰","#1e293b"],["Notlar","📝","#eab308"],["Hesap","🧮","#475569"],["Ayarlar","⚙️","#64748b"]
 ];
-const dockApps = [
-  ["Telefon","📞","#22c55e"],
-  ["Mesajlar","✉️","#0ea5e9"],
-  ["Tarayıcı","🧭","#2563eb"],
-  ["Kamera","📷","#334155"]
-];
+const dockApps = [["Telefon","📞","#22c55e"],["Mesajlar","✉️","#0ea5e9"],["Tarayıcı","🧭","#2563eb"],["Kamera","📷","#334155"]];
 const appMeta = Object.fromEntries([...gridApps, ...dockApps].map(([n, s, bg]) => [n, {sym:s, bg}]));
 
 const $ = id => document.getElementById(id);
-const WINDOW_MS = 3000;
+let audioCtx, run = 0, notifTimer, lockTimer, barRaf, callTimer;
+let waPhase = "init", waCompleted = false, gameOver = false;
+let currentApp = "", activeApp = null, windowExpiresAt = 0, windowOpenedAt = 0;
+let missed = 0, bestCatchMs = null, dmBoxRef = null, activeTimeEl = null;
+let customTracks = [];
 
-let tick, run = 0, notifTimer, lockTimer, barRaf, callTimer, note = "", song = 0;
-let waPhase = "init";
-let waCompleted = false;
-let gameOver = false;
-let currentApp = "";
-let activeApp = null;
-let windowExpiresAt = 0;
-let missed = 0;
-let dmBoxRef = null;
-let activeTimeEl = null;
-
-const appState = {};
-const dmLogs = {};
-for (const a of chaseApps){
-  appState[a] = { blocked: false, msg: "", targetPhrase: "" };
-  dmLogs[a] = [];
-}
-
+const appState = Object.fromEntries(chaseApps.map(a => [a, {blocked:true, msg:"", targetPhrase:""}]));
+const dmLogs = Object.fromEntries(chaseApps.map(a => [a, []]));
 const waLog = [];
-const photos = [200, 280, 20, 140, 330, 50];
-const paint = h => `linear-gradient(160deg,hsl(${h} 70% 65%),hsl(${h + 60} 60% 25%))`;
-const pick = () => lines[Math.floor(Math.random() * lines.length)];
-const pickPhrase = () => requiredPhrases[Math.floor(Math.random() * requiredPhrases.length)];
 const norm = s => s.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
-function isWindowAlive(appName){
-  return (
-    waCompleted &&
-    !gameOver &&
-    activeApp === appName &&
-    Date.now() < windowExpiresAt
-  );
+function tone(freq = 660, dur = 0.08, type = "sine"){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch{}
 }
 
-function syncHud(){
-  if (!waCompleted){ $("hud").textContent = "M.E.K"; return; }
-  if (gameOver){ $("hud").textContent = "Oyun bitti"; }
-  else if (activeApp && Date.now() < windowExpiresAt){
-    $("hud").textContent = `${activeApp} · açık`;
-  } else {
-    $("hud").textContent = `Kaçırılan: ${missed}`;
-  }
-  document.querySelectorAll(".app").forEach(el => {
-    const name = el.getAttribute("aria-label");
-    el.classList.toggle("has-window", isWindowAlive(name));
-  });
+function applySweat(){
+  const base = MODES[selectedMode].sweat;
+  const val = Math.min(1, base + missed * 0.08);
+  document.documentElement.style.setProperty("--sweat", val.toFixed(2));
+}
+
+function getLeaderboard(){
+  const saved = JSON.parse(localStorage.getItem("mek_lb") || "[]");
+  const base = [
+    {name:"Rival_TR", mode:"Terleten", score:1420, ending:"Ters Köşe"},
+    {name:"GeceVardiyasi", mode:"Normal", score:980, ending:"Kapanış Düeti"}
+  ];
+  return [...saved, ...base].sort((a,b) => b.score - a.score).slice(0, 6);
+}
+function saveScore(score, ending){
+  const saved = JSON.parse(localStorage.getItem("mek_lb") || "[]");
+  saved.push({name:"Sen (Ege)", mode:MODES[selectedMode].label, score, ending});
+  localStorage.setItem("mek_lb", JSON.stringify(saved));
+}
+function renderLb(targetId){
+  const box = $(targetId);
+  box.replaceChildren(...getLeaderboard().map((r, i) => {
+    const d = document.createElement("div");
+    d.className = "lb-row";
+    d.innerHTML = `<span>#${i+1} <b>${r.name}</b> · ${r.mode}</span><span>${r.score}p · ${r.ending}</span>`;
+    return d;
+  }));
+}
+
+function renderModes(){
+  const box = $("modeCards");
+  box.replaceChildren(...Object.entries(MODES).map(([k, m]) => {
+    const b = document.createElement("button");
+    b.className = "mode-card" + (k === selectedMode ? " sel" : "");
+    b.innerHTML = `<div><b>${m.label}</b><small>Pencere: ${(m.ms/1000).toFixed(1)}s · Çarpan x${m.mult}</small></div><span>${k === selectedMode ? "✓" : ""}</span>`;
+    b.onclick = () => { selectedMode = k; WINDOW_MS = m.ms; applySweat(); renderModes(); };
+    return b;
+  }));
+  renderLb("modeLb");
+}
+function openModeScreen(){
+  clearTimeout(lockTimer); stopGreenBar();
+  renderModes();
+  $("modeScreen").hidden = false;
+}
+function startWithMode(){
+  $("modeScreen").hidden = true;
+  resetAll();
 }
 
 function syncClock(){
   const now = new Date();
   const hm = now.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
-  $("clkSmall").textContent = hm;
-  $("clkBig").textContent = hm;
-  $("clkLock").textContent = hm;
+  $("clkSmall").textContent = hm; $("clkBig").textContent = hm;
   $("dateLbl").textContent = now.toLocaleDateString("tr-TR", {weekday:"long", day:"numeric", month:"long"});
 }
 syncClock();
-setInterval(syncClock, 15000);
+
+function isWindowAlive(app){ return waCompleted && !gameOver && activeApp === app && Date.now() < windowExpiresAt; }
+function syncHud(){
+  $("hud").textContent = !waCompleted ? `${MODES[selectedMode].label} · M.E.K`
+    : gameOver ? "Oyun bitti"
+    : activeApp && Date.now() < windowExpiresAt ? `${activeApp} · açık`
+    : `Kaçırılan: ${missed}`;
+  document.querySelectorAll(".app").forEach(el => el.classList.toggle("has-window", isWindowAlive(el.getAttribute("aria-label"))));
+}
 
 function stopGreenBar(){
   cancelAnimationFrame(barRaf);
@@ -405,555 +394,295 @@ function startGreenBar(){
   stopGreenBar();
   const track = $("timerTrack"), fill = $("timerFill");
   track.classList.add("active");
+  let lastSec = -1;
   function frame(){
     const remain = Math.max(0, windowExpiresAt - Date.now());
-    const ratio = remain / WINDOW_MS;
-    fill.style.transform = `scaleX(${ratio})`;
-    if (activeTimeEl) activeTimeEl.textContent = `${(remain / 1000).toFixed(1)}s`;
-    if (remain > 0 && activeApp && !gameOver){
-      barRaf = requestAnimationFrame(frame);
-    } else {
-      track.classList.remove("active");
-    }
+    fill.style.transform = `scaleX(${remain / WINDOW_MS})`;
+    if (activeTimeEl) activeTimeEl.textContent = `${(remain/1000).toFixed(1)}s`;
+    const s = Math.ceil(remain / 500);
+    if (s !== lastSec && remain > 0){ lastSec = s; tone(920, 0.03, "square"); }
+    if (remain > 0 && activeApp && !gameOver) barRaf = requestAnimationFrame(frame);
+    else track.classList.remove("active");
   }
   barRaf = requestAnimationFrame(frame);
 }
 
+function notify(app, text, isBait = false){
+  const n = $("notif");
+  const meta = appMeta[app] || {sym:"💬", bg:"#334155"};
+  n.className = "notif show" + (isBait ? " bait" : "");
+  n.innerHTML = `<div class="notif-ic" style="background:${meta.bg}">${meta.sym}</div><div class="notif-txt">${isBait ? "Bait · " : "M.E.K : "}<em>${text}</em></div>`;
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => n.classList.remove("show"), 2200);
+  tone(isBait ? 380 : 780, 0.1, isBait ? "sawtooth" : "triangle");
+  shakePhone();
+}
+
+function triggerBait(){
+  if (!waCompleted || gameOver) return;
+  const baitApp = pick(chaseApps);
+  notify(baitApp, "yazıyor… (sahte bildirim)", true);
+}
+
 function expireActiveWindow(openNext = true){
   clearTimeout(lockTimer);
-  const expiredApp = activeApp;
-  activeApp = null;
-  windowExpiresAt = 0;
+  const expired = activeApp;
+  activeApp = null; windowExpiresAt = 0;
   stopGreenBar();
-
-  if (expiredApp && !gameOver){
-    appState[expiredApp].blocked = true;
+  if (expired && !gameOver){
+    appState[expired].blocked = true;
     const endMsg = "final düet.";
-    if (expiredApp === "WhatsApp"){
-      pushWa("in", endMsg);
-      pushWa("sys", "engellendiniz");
-      $("waStatus").textContent = "engellendiniz";
-    } else {
-      dmLogs[expiredApp].push({side:"in", text: endMsg});
-      dmLogs[expiredApp].push({side:"sys", text: "engellendiniz"});
-    }
-    missed++;
-    notify(expiredApp, `${endMsg} · engellendiniz`);
-    if (currentApp === expiredApp) openApp(expiredApp);
+    if (expired === "WhatsApp"){ pushWa("in", endMsg); pushWa("sys", "engellendiniz"); $("waStatus").textContent = "engellendiniz"; }
+    else { dmLogs[expired].push({side:"in", text:endMsg}, {side:"sys", text:"engellendiniz"}); }
+    missed++; applySweat();
+    notify(expired, `${endMsg} · engellendiniz`);
+    tone(190, 0.22, "sawtooth");
+    if (currentApp === expired) openApp(expired);
   }
-
   syncHud();
-
   if (openNext && waCompleted && !gameOver){
-    const pool = chaseApps.filter(a => a !== expiredApp);
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    if (next) openBriefWindow(next);
+    if (Math.random() < MODES[selectedMode].baitChance) triggerBait();
+    if (Math.random() < 0.25) return startIncomingCall();
+    const pool = chaseApps.filter(a => a !== expired);
+    openBriefWindow(pick(pool));
   }
 }
 
 function openBriefWindow(targetApp){
   if (!waCompleted || gameOver) return;
   clearTimeout(lockTimer);
-  const msg = pick();
-  const phrase = pickPhrase();
   activeApp = targetApp;
-  windowExpiresAt = Date.now() + WINDOW_MS;
+  windowOpenedAt = Date.now();
+  windowExpiresAt = windowOpenedAt + WINDOW_MS;
   appState[targetApp].blocked = false;
-  appState[targetApp].msg = msg;
-  appState[targetApp].targetPhrase = phrase;
-
-  notify(targetApp, msg);
+  appState[targetApp].msg = pick(lines);
+  appState[targetApp].targetPhrase = pick(requiredPhrases);
+  notify(targetApp, appState[targetApp].msg);
   startGreenBar();
   syncHud();
-
-  lockTimer = setTimeout(() => {
-    if (activeApp === targetApp && !gameOver){
-      expireActiveWindow(true);
-    }
-  }, WINDOW_MS);
+  lockTimer = setTimeout(() => { if (activeApp === targetApp && !gameOver) expireActiveWindow(true); }, WINDOW_MS);
 }
 
 function showView(id){
-  clearInterval(tick);
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   $(id).classList.add("active");
 }
-
 function goHome(){
   $("callView").classList.remove("active");
   clearTimeout(callTimer);
-  activeTimeEl = null;
-
-  // Açık olan uygulamadan çıkıldığında o pencere düşer ve başka uygulamaya geçer
-  if (waCompleted && !gameOver && currentApp && activeApp === currentApp){
-    expireActiveWindow(true);
-  }
-
-  currentApp = "";
-  dmBoxRef = null;
-  showView("v-home");
-  syncHud();
-}
-
-function make(tag, cls, text){
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-function btn(text, fn, cls){
-  const b = make("button", cls || "key", text);
-  b.onclick = fn;
-  return b;
-}
-function add(...els){ $("body").append(...els); }
-function row(title, sub, cls){
-  const d = make("div", "drop" + (cls ? " " + cls : ""));
-  d.append(make("small", "", sub), make("b", "", title));
-  return d;
+  if (waCompleted && !gameOver && currentApp && activeApp === currentApp) expireActiveWindow(true);
+  currentApp = ""; dmBoxRef = null;
+  showView("v-home"); syncHud();
 }
 
 for (const [box, list, label] of [["grid", gridApps, true], ["dock", dockApps, false]]){
   list.forEach(([name, sym, bg]) => {
-    const b = btn("", () => openApp(name), "app");
-    b.setAttribute("aria-label", name);
-    const i = make("div", "icon", sym);
-    i.style.background = bg;
-    b.append(i, make("span", "badge"));
-    if (label) b.append(make("span", "", name));
+    const b = document.createElement("button");
+    b.className = "app"; b.setAttribute("aria-label", name);
+    b.innerHTML = `<div class="icon" style="background:${bg}">${sym}</div><span class="badge"></span>${label ? `<span>${name}</span>` : ""}`;
+    b.onclick = () => openApp(name);
     $(box).append(b);
   });
 }
 
-function notify(app, text){
-  const n = $("notif");
-  const meta = appMeta[app] || {sym:"💬", bg:"#334155"};
-  const ic = make("div", "notif-ic", meta.sym);
-  ic.style.background = meta.bg;
-  const txt = make("div", "notif-txt");
-  txt.append("M.E.K : ", make("em", "", text));
-  n.replaceChildren(ic, txt);
-  n.classList.add("show");
-  clearTimeout(notifTimer);
-  notifTimer = setTimeout(() => n.classList.remove("show"), 2600);
-  navigator.vibrate?.(120);
-  shakePhone();
-}
-
-function buildReplyComposer(appName){
-  const st = appState[appName];
-  const target = st.targetPhrase || "ege dur lütfen";
-  const box = make("div", "composer-box");
-
-  const hint = make("div", "hint-box");
-  const hintLeft = make("span");
-  hintLeft.append("Hint: ", make("b", "", target));
-  const timeBadge = make("span", "hint-time", `${Math.max(0, (windowExpiresAt - Date.now()) / 1000).toFixed(1)}s`);
-  activeTimeEl = timeBadge;
-  hint.append(hintLeft, timeBadge);
-
-  const wrap = make("div", "reply-row");
-  const input = make("input");
-  input.value = "";
-  input.placeholder = "Hint'i birebir yaz…";
-  input.autocomplete = "off";
-
-  const sendBtn = btn("Gönder", () => {
-    if (!isWindowAlive(appName)){
-      expireActiveWindow(true);
-      return;
-    }
-    if (norm(input.value) !== norm(target)){
-      input.classList.remove("err");
-      void input.offsetWidth;
-      input.classList.add("err");
-      input.focus();
-      return;
-    }
-    playFinalTrap(appName, input.value.trim());
-  }, "");
-
-  input.onkeydown = e => { if (e.key === "Enter") sendBtn.click(); };
-  wrap.append(input, sendBtn);
-  box.append(hint, wrap);
-  setTimeout(() => input.focus(), 40);
-  return box;
-}
-
-function pushWa(side, text){
-  waLog.push({side, text});
-  renderWaLog();
-}
+function pushWa(side, text){ waLog.push({side, text}); renderWaLog(); }
 function renderWaLog(){
   const c = $("waChat");
   c.replaceChildren(...waLog.map(m => {
     const d = document.createElement("div");
-    d.className = m.side === "sys" ? (m.ok ? "sys ok" : "sys") : "b " + m.side;
+    d.className = m.side === "sys" ? "sys" : "b " + m.side;
     d.textContent = m.text;
     return d;
   }));
   c.scrollTop = c.scrollHeight;
 }
 
-async function runWaStoryAfterEfendim(){
-  const id = run;
-  waPhase = "chatting";
-  $("waReplies").replaceChildren();
-  pushWa("out", "efendim");
-  await new Promise(r => setTimeout(r, 600));
-  if (id !== run) return;
-  pushWa("in", "bir şey soracağım");
-  await new Promise(r => setTimeout(r, 800));
-  if (id !== run) return;
-  pushWa("in", "son zamanlarda garip hissediyorum");
-  await new Promise(r => setTimeout(r, 850));
-  if (id !== run) return;
-  pushWa("in", "aramız bozuk mu");
-  waPhase = "ask";
-  renderWaReplies();
+function buildReplyComposer(appName){
+  const target = appState[appName].targetPhrase;
+  const box = document.createElement("div");
+  box.className = "composer-box";
+  const remain = Math.max(0, (windowExpiresAt - Date.now())/1000).toFixed(1);
+  box.innerHTML = `<div class="hint-box"><span>Hint: <b>${target}</b></span><span class="hint-time">${remain}s</span></div>`;
+  activeTimeEl = box.querySelector(".hint-time");
+  const row = document.createElement("div"); row.className = "reply-row";
+  const inp = document.createElement("input"); inp.placeholder = "Hint'i birebir yaz…"; inp.autocomplete = "off";
+  const btn = document.createElement("button"); btn.textContent = "Gönder";
+  btn.onclick = () => {
+    if (!isWindowAlive(appName)) return expireActiveWindow(true);
+    if (norm(inp.value) !== norm(target)){ inp.classList.remove("err"); void inp.offsetWidth; inp.classList.add("err"); tone(240,0.12,"square"); return; }
+    const elapsed = Date.now() - windowOpenedAt;
+    bestCatchMs = bestCatchMs === null ? elapsed : Math.min(bestCatchMs, elapsed);
+    playFinalTrap(appName, inp.value.trim());
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") btn.click(); };
+  row.append(inp, btn); box.append(row);
+  setTimeout(() => inp.focus(), 40);
+  return box;
 }
 
+async function runWaStoryAfterEfendim(){
+  const id = run; waPhase = "chatting"; $("waReplies").replaceChildren();
+  pushWa("out", "efendim");
+  await new Promise(r => setTimeout(r, 600)); if (id !== run) return;
+  pushWa("in", "bir şey soracağım");
+  await new Promise(r => setTimeout(r, 750)); if (id !== run) return;
+  pushWa("in", "aramız bozuk mu");
+  waPhase = "ask"; renderWaReplies();
+}
 function triggerWaBlock(choice){
-  const id = run;
-  $("waReplies").replaceChildren();
+  const id = run; $("waReplies").replaceChildren();
   pushWa("out", choice);
   setTimeout(() => {
     if (id !== run) return;
     pushWa("in", choice === "hayır" ? "bilemedin evetti" : "evetti zaten.");
     setTimeout(() => {
       if (id !== run) return;
-      waPhase = "done";
-      waCompleted = true;
-      for (const a of chaseApps) appState[a].blocked = true;
-      pushWa("sys", "engellendiniz");
-      $("waStatus").textContent = "engellendiniz";
-      renderWaReplies();
-      syncHud();
-      // İlk kaçan kovalanır penceresini başka bir uygulamada aç
-      const others = chaseApps.filter(a => a !== "WhatsApp");
-      openBriefWindow(others[Math.floor(Math.random() * others.length)]);
-    }, 650);
+      waPhase = "done"; waCompleted = true;
+      pushWa("sys", "engellendiniz"); $("waStatus").textContent = "engellendiniz";
+      renderWaReplies(); syncHud();
+      openBriefWindow(pick(chaseApps.filter(a => a !== "WhatsApp")));
+    }, 600);
   }, 450);
 }
-
 function renderWaReplies(){
-  const r = $("waReplies");
-  r.replaceChildren();
-  if (waPhase === "init"){
-    r.append(btn("efendim", runWaStoryAfterEfendim));
-  } else if (waPhase === "ask"){
-    const rowEl = make("div", "choice-row");
-    rowEl.append(
-      btn("evet", () => triggerWaBlock("evet")),
-      btn("hayır", () => triggerWaBlock("hayır"))
-    );
-    r.append(rowEl);
-  } else if (waPhase === "done"){
-    if (isWindowAlive("WhatsApp")){
-      r.append(buildReplyComposer("WhatsApp"));
-    } else if (gameOver){
-      r.append(btn("Kilitlendi", () => {}, "red"));
-    } else {
-      r.append(btn("Ana Ekrana Dön", goHome));
-    }
-  }
+  const r = $("waReplies"); r.replaceChildren();
+  if (waPhase === "init"){ const b = document.createElement("button"); b.textContent = "efendim"; b.onclick = runWaStoryAfterEfendim; r.append(b); }
+  else if (waPhase === "ask"){
+    const row = document.createElement("div"); row.className = "choice-row";
+    ["evet","hayır"].forEach(c => { const b = document.createElement("button"); b.textContent = c; b.onclick = () => triggerWaBlock(c); row.append(b); });
+    r.append(row);
+  } else if (waPhase === "done" && isWindowAlive("WhatsApp")) r.append(buildReplyComposer("WhatsApp"));
 }
 
 function openWA(){
-  currentApp = "WhatsApp";
-  showView("v-wa");
-  if (!waLog.length){
-    pushWa("in", "bi bakar mısın");
-    renderWaReplies();
-    return;
-  }
-  if (waCompleted && activeApp === "WhatsApp" && Date.now() >= windowExpiresAt){
-    expireActiveWindow(true);
-    return;
-  }
-  if (isWindowAlive("WhatsApp")){
-    $("waStatus").textContent = "çevrimiçi · engel açıldı";
-    renderWaReplies();
-  } else if (waCompleted){
-    $("waStatus").textContent = gameOver ? "kilitli" : "engellendiniz";
-    renderWaReplies();
-  }
+  currentApp = "WhatsApp"; showView("v-wa");
+  if (!waLog.length){ pushWa("in", "bi bakar mısın"); renderWaReplies(); return; }
+  if (waCompleted && activeApp === "WhatsApp" && Date.now() >= windowExpiresAt) return expireActiveWindow(true);
+  renderWaReplies();
 }
 
-function renderDmOnly(appName){
-  if (!dmBoxRef) return;
-  dmBoxRef.replaceChildren();
-  if (!dmLogs[appName].length){
-    const empty = make("div", "sys ok", "M.E.K ile sohbet");
-    empty.style.margin = "auto";
-    dmBoxRef.append(empty);
-    return;
-  }
-  dmLogs[appName].forEach(m => {
-    if (m.side === "sys") dmBoxRef.append(make("div", "sys", m.text));
-    else dmBoxRef.append(make("div", "dm-bubble " + m.side, m.text));
-  });
-  dmBoxRef.scrollTop = dmBoxRef.scrollHeight;
+function getEndingTitle(){
+  if (missed <= 1) return "Ters Köşe";
+  if (missed <= 3) return "Kapanış Düeti";
+  return "Sessiz Dosya";
 }
 
 async function playFinalTrap(appName, userText){
-  const id = run;
-  gameOver = true;
-  activeApp = null;
-  windowExpiresAt = 0;
-  clearTimeout(lockTimer);
-  stopGreenBar();
-  syncHud();
+  const id = run; gameOver = true; activeApp = null; windowExpiresAt = 0;
+  clearTimeout(lockTimer); stopGreenBar(); syncHud();
+  const ending = getEndingTitle();
+  const speedBonus = bestCatchMs ? Math.max(100, Math.round(400000 / bestCatchMs)) : 200;
+  const score = Math.round((600 + speedBonus - missed * 120) * MODES[selectedMode].mult);
+  saveScore(Math.max(50, score), ending);
 
-  if (appName === "WhatsApp"){
-    pushWa("out", userText);
-    $("waReplies").replaceChildren(btn("…", () => {}, ""));
-  } else {
-    dmLogs[appName].push({side:"out", text: userText});
-    if (currentApp === appName) renderDmOnly(appName);
-  }
-  await new Promise(r => setTimeout(r, 450));
+  if (appName === "WhatsApp") pushWa("out", userText);
+  else dmLogs[appName].push({side:"out", text:userText});
 
-  for (const step of trapSequence){
+  const seq = ending === "Ters Köşe"
+    ? ["engelini ben kaldırdım ege.", "final düet.", "engellendiniz"]
+    : ending === "Kapanış Düeti"
+    ? ["yakaladığını sandın bay bay.", "engeliniz kaldırıldı.", "final düet.", "engellendiniz"]
+    : ["çok geç kaldın.", "dosya kapandı.", "engellendiniz"];
+
+  for (const step of seq){
     if (id !== run) return;
-    if (appName === "WhatsApp"){
-      pushWa(step.side, step.text);
-      $("waStatus").textContent = step.text === "engeliniz kaldırıldı." ? "çevrimiçi" : "engellendiniz";
-    } else {
-      dmLogs[appName].push(step);
-      if (currentApp === appName) renderDmOnly(appName);
-    }
-    notify(appName, step.text);
-    shakePhone();
+    if (appName === "WhatsApp") pushWa(step.includes("engel") ? "sys" : "in", step);
+    else dmLogs[appName].push({side:step.includes("engel") ? "sys" : "in", text:step});
+    notify(appName, step);
     await new Promise(r => setTimeout(r, 850));
   }
-  if (appName === "WhatsApp") renderWaReplies();
-  else if (currentApp === appName) openApp(appName);
+  if (currentApp === appName) openApp(appName);
 }
 
-function startCallScene(){
-  const cv = $("callView"), cs = $("callStatus");
-  cv.classList.add("active");
-  cs.className = "call-status";
-  cs.textContent = "M.E.K aranıyor…";
+function startIncomingCall(){
+  $("callView").classList.add("active");
+  $("callStatus").textContent = "M.E.K arıyor…";
+  tone(520, 0.25, "sine");
   clearTimeout(callTimer);
   callTimer = setTimeout(() => {
-    cs.className = "call-status missed";
-    cs.textContent = "Arama Cevapsız.";
-    shakePhone();
-  }, 1900);
+    $("callStatus").textContent = "Cevapsız çağrı.";
+    setTimeout(() => $("callView").classList.remove("active"), 900);
+  }, 2400);
 }
-$("callEnd").onclick = () => {
-  clearTimeout(callTimer);
-  $("callView").classList.remove("active");
-};
+$("callAnswer").onclick = () => { clearTimeout(callTimer); $("callStatus").textContent = "“beni bulamayacaksın.”"; setTimeout(() => $("callView").classList.remove("active"), 1100); };
+$("callEnd").onclick = () => { clearTimeout(callTimer); $("callView").classList.remove("active"); };
 
-const screens = {
-  Kamera(){
-    const view = make("div", "finder");
-    view.style.background = paint(210);
-    const shutter = btn("", () => {
-      const h = Math.floor(Math.random() * 300);
-      photos.unshift(h);
-      view.style.background = paint(h);
-      $("appState").textContent = "Kaydedildi";
-    }, "shutter");
-    shutter.setAttribute("aria-label", "Fotoğraf çek");
-    add(view, shutter);
-  },
-  Galeri(){
-    const g = make("div", "tiles");
-    photos.forEach(h => { const t = make("div"); t.style.background = paint(h); g.append(t); });
-    add(g);
-  },
-  YouTube(){
-    [["Evde 10 dakikada makarna","Mutfak Notları · 1,2 Mn"],["Gece sürüşü, yağmur sesi","Sakin Kanal · 840 B"]].forEach(([t, c], i) => {
-      const thumb = make("div", "thumb", "▶");
-      thumb.style.background = paint(i * 110);
-      thumb.onclick = () => thumb.textContent = thumb.textContent === "▶" ? "❚❚" : "▶";
-      add(thumb, make("b", "", t), make("small", "", c));
-    });
-  },
-  Spotify(){
-    const songs = ["Gece Vardiyası", "Sessiz Mod", "Son Otobüs"];
-    const art = make("div", "finder", "🎶"), title = make("b", "center", songs[song]);
-    const bar = document.createElement("progress");
-    bar.max = 100; bar.value = 0;
-    art.style.background = paint(song * 120 + 100);
-    const play = btn("▶ Çal", () => {
-      clearInterval(tick);
-      if (play.textContent === "▶ Çal"){
-        play.textContent = "❚❚ Duraklat";
-        tick = setInterval(() => bar.value = (bar.value + 1) % 100, 300);
-      } else play.textContent = "▶ Çal";
-    });
-    add(art, title, bar, play, btn("Sonraki ⏭", () => { song = (song + 1) % songs.length; openApp("Spotify"); }));
-  },
-  Telefon(){
-    const num = make("div", "display", "M.E.K"), pad = make("div", "pad");
-    "123456789*0#".split("").forEach(k => pad.append(btn(k, () => { num.textContent = (num.textContent === "M.E.K" ? "" : num.textContent) + k; })));
-    add(num, pad, btn("📞 M.E.K'i Ara", startCallScene, "key green"));
-  },
-  "Tarayıcı"(){
-    const input = make("input", "field"), out = make("div", "drop", "Yeni sekme");
-    input.placeholder = "Ara veya adres yaz";
-    input.onkeydown = e => { if (e.key === "Enter" && input.value) out.textContent = `“${input.value}” için sonuç yok.`; };
-    add(input, out);
-  },
-  Notlar(){
-    const t = make("textarea", "field");
-    t.placeholder = "Not yaz…"; t.value = note; t.rows = 14;
-    t.oninput = () => note = t.value;
-    add(t);
-  },
-  Hesap(){
-    const d = make("div", "display", "0"), pad = make("div", "pad four");
-    let a = null, op = "", fresh = true;
-    const calc = (x, y) => op === "+" ? x + y : op === "−" ? x - y : op === "×" ? x * y : y === 0 ? NaN : x / y;
-    const show = n => Number.isFinite(n) ? String(+n.toPrecision(10)) : "Hata";
-    ["7","8","9","÷","4","5","6","×","1","2","3","−","C","0","=","+"].forEach(k => pad.append(btn(k, () => {
-      if (k === "C"){ a = null; op = ""; fresh = true; d.textContent = "0"; }
-      else if (/\d/.test(k)){ d.textContent = fresh || d.textContent === "0" ? k : (d.textContent + k).slice(0, 12); fresh = false; }
-      else {
-        if (op && !fresh) d.textContent = show(calc(a, +d.textContent));
-        a = +d.textContent || 0;
-        op = k === "=" ? "" : k;
-        fresh = true;
-      }
-    })));
-    add(d, pad);
-  },
-  Saat(){
-    const d = make("div", "display", "0.0");
-    let t = 0;
-    const go = btn("Başlat", () => {
-      clearInterval(tick);
-      if (go.textContent === "Başlat"){
-        go.textContent = "Durdur";
-        const from = Date.now() - t;
-        tick = setInterval(() => { t = Date.now() - from; d.textContent = (t / 1000).toFixed(1); }, 100);
-      } else go.textContent = "Başlat";
-    });
-    add(d, go, btn("Sıfırla", () => openApp("Saat")));
-  },
-  Takvim(){
-    const now = new Date(), y = now.getFullYear(), m = now.getMonth(), g = make("div", "cal");
-    ["Pt","Sa","Ça","Pe","Cu","Ct","Pz"].forEach(x => g.append(make("small", "", x)));
-    for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) g.append(make("span"));
-    for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) g.append(make("span", n === now.getDate() ? "today" : "", n));
-    add(make("b", "", now.toLocaleDateString("tr-TR", {month:"long", year:"numeric"})), g);
-  },
-  Ayarlar(){
-    const input = make("input", "field");
-    input.placeholder = "Kendi repliğini yaz"; input.maxLength = 40;
-    add(input,
-      btn("Repliği ekle", () => { const v = input.value.trim(); if (!v) return; lines.push(v); input.value = ""; $("appState").textContent = "Eklendi"; }),
-      btn("Telefonu sıfırla", resetAll, "key red"));
-  }
-};
+function renderDmOnly(appName){
+  if (!dmBoxRef) return;
+  dmBoxRef.replaceChildren(...dmLogs[appName].map(m => {
+    const d = document.createElement("div");
+    d.className = m.side === "sys" ? "sys" : "dm-bubble " + m.side;
+    d.textContent = m.text;
+    return d;
+  }));
+  dmBoxRef.scrollTop = dmBoxRef.scrollHeight;
+}
 
 function openApp(name){
   if (name === "WhatsApp") return openWA();
-  currentApp = name;
-  $("appTitle").textContent = name;
-  $("body").replaceChildren();
-  showView("v-app");
+  currentApp = name; $("appTitle").textContent = name;
+  const body = $("body"); body.replaceChildren(); showView("v-app");
 
+  if (name === "Spotify"){
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "audio/*"; inp.multiple = true; inp.className = "field";
+    const audio = document.createElement("audio"); audio.controls = true; audio.style.width = "100%";
+    const list = document.createElement("div"); list.style.display = "grid"; list.style.gap = "6px";
+    const drawTracks = () => list.replaceChildren(...customTracks.map(t => {
+      const b = document.createElement("button"); b.className = "key"; b.textContent = `▶ ${t.name}`;
+      b.onclick = () => { audio.src = t.url; audio.play(); };
+      return b;
+    }));
+    inp.onchange = () => { customTracks = [...inp.files].map(f => ({name:f.name, url:URL.createObjectURL(f)})); drawTracks(); };
+    body.append(inp, audio, list); drawTracks();
+    return;
+  }
+  if (name === "Telefon"){
+    const b = document.createElement("button"); b.className = "key green"; b.textContent = "📞 M.E.K'i Ara"; b.onclick = startIncomingCall;
+    body.append(b); return;
+  }
   if (!chaseApps.includes(name)){
-    $("appState").textContent = name === "Kamera" ? "hazır" : "aktif";
-    return screens[name]();
+    const lb = document.createElement("div"); lb.id = "inLb"; lb.style.display = "grid"; lb.style.gap = "6px";
+    body.append(lb); renderLb("inLb"); return;
   }
 
-  // Süre kontrolü: aktif pencere dolduysa anında devret
-  if (waCompleted && activeApp && Date.now() >= windowExpiresAt){
-    expireActiveWindow(true);
-    return;
-  }
-
-  const head = make("div", "chat-head");
-  const av = make("div", "wa-av", "M.E.K");
-  const info = make("div");
-  info.append(make("b", "", "M.E.K"), make("small", "", waCompleted ? (isWindowAlive(name) ? "çevrimiçi" : "son görülme yok") : "çevrimiçi"));
-  head.append(av, info);
-  add(head);
-
-  if (!waCompleted){
-    $("appState").textContent = "çevrimiçi";
-    dmBoxRef = make("div", "dm-thread");
-    add(dmBoxRef);
-    renderDmOnly(name);
-    const wrap = make("div", "reply-row");
-    const inp = make("input");
-    inp.placeholder = "Mesaj yaz…";
-    const send = btn("Gönder", () => {
-      const v = inp.value.trim();
-      if (!v) return;
-      dmLogs[name].push({side:"out", text:v});
-      inp.value = "";
-      renderDmOnly(name);
-    }, "");
-    inp.onkeydown = e => { if (e.key === "Enter") send.click(); };
-    wrap.append(inp, send);
-    add(wrap);
-    return;
-  }
+  if (waCompleted && activeApp && Date.now() >= windowExpiresAt) return expireActiveWindow(true);
+  const head = document.createElement("div"); head.className = "chat-head";
+  head.innerHTML = `<div class="wa-av">M.E.K</div><div><b>M.E.K</b><div style="font-size:11px;color:var(--muted)">${isWindowAlive(name) ? "çevrimiçi" : "engellendiniz"}</div></div>`;
+  body.append(head);
 
   if (gameOver){
-    $("appState").textContent = "KİLİTLİ";
-    shakePhone();
-    add(row("engellendiniz", "Oyun bitti", "alert"));
+    const d = document.createElement("div"); d.className = "drop alert";
+    d.innerHTML = `<small>Son: ${getEndingTitle()}</small><b>Oyun bitti</b>`;
+    const lb = document.createElement("div"); lb.id = "endLb"; lb.style.display = "grid"; lb.style.gap = "6px";
+    const again = document.createElement("button"); again.className = "key green"; again.textContent = "Mod Seçimine Dön"; again.onclick = openModeScreen;
+    body.append(d, lb, again); renderLb("endLb");
   } else if (isWindowAlive(name)){
-    $("appState").textContent = "AÇIK";
-    add(row(appState[name].msg, "Süre dolmadan hint'i yaz!", "caught"));
-    add(buildReplyComposer(name));
-  } else {
-    $("appState").textContent = "ENGELLİ";
-    shakePhone();
-    add(row("engellendiniz", `${name} · M.E.K`, "alert"));
-    add(btn("Ana Ekrana Dön", goHome));
+    const d = document.createElement("div"); d.className = "drop caught";
+    d.innerHTML = `<small>Süre dolmadan hint'i yaz</small><b>${appState[name].msg}</b>`;
+    body.append(d, buildReplyComposer(name));
+  } else if (waCompleted){
+    const d = document.createElement("div"); d.className = "drop alert";
+    d.innerHTML = `<small>${name} · M.E.K</small><b>engellendiniz</b>`;
+    body.append(d);
   }
-
-  dmBoxRef = make("div", "dm-thread");
-  add(dmBoxRef);
-  renderDmOnly(name);
+  dmBoxRef = document.createElement("div"); dmBoxRef.className = "dm-thread";
+  body.append(dmBoxRef); renderDmOnly(name);
 }
 
-$("lock").onclick = () => $("lock").hidden = true;
-
 function shakePhone(){
-  const p = $("phone");
-  p.classList.remove("shake");
-  void p.offsetWidth;
-  p.classList.add("shake");
+  const p = $("phone"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake");
 }
 
 function resetAll(){
-  run++;
-  clearTimeout(notifTimer);
-  clearTimeout(lockTimer);
-  clearTimeout(callTimer);
-  stopGreenBar();
-  $("notif").classList.remove("show");
-  $("callView").classList.remove("active");
-  waLog.length = 0;
-  waPhase = "init";
-  waCompleted = false;
-  gameOver = false;
-  activeApp = null;
-  windowExpiresAt = 0;
-  missed = 0;
-  $("waStatus").textContent = "çevrimiçi";
-  for (const a of chaseApps){
-    appState[a] = { blocked: false, msg: "", targetPhrase: "" };
-    dmLogs[a].length = 0;
-  }
-  syncHud();
-  openWA();
+  run++; clearTimeout(lockTimer); clearTimeout(callTimer); stopGreenBar();
+  WINDOW_MS = MODES[selectedMode].ms;
+  waLog.length = 0; waPhase = "init"; waCompleted = false; gameOver = false;
+  activeApp = null; windowExpiresAt = 0; missed = 0; bestCatchMs = null;
+  chaseApps.forEach(a => { appState[a].blocked = true; dmLogs[a].length = 0; });
+  applySweat(); syncHud(); openWA();
 }
 
-setTimeout(() => {
-  if (!waLog.length && !waCompleted) notify("WhatsApp", "bi bakar mısın");
-}, 500);
+renderModes();
 </script>
 </body>
 </html>
