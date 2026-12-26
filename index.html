@@ -334,7 +334,7 @@ const dockApps = [
 const appMeta = Object.fromEntries([...gridApps, ...dockApps].map(([n, s, bg]) => [n, {sym:s, bg}]));
 
 const $ = id => document.getElementById(id);
-const WINDOW_MS = 4000;
+const WINDOW_MS = 3000;
 
 let tick, run = 0, notifTimer, lockTimer, barRaf, callTimer, note = "", song = 0;
 let waPhase = "init";
