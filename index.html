@@ -130,12 +130,12 @@ body{
 .composer-box{display:flex;flex-direction:column;gap:8px;width:100%}
 .hint-box{
   font-size:13px;color:#bbf7d0;background:rgba(34,197,94,.16);
-  border:1.5px solid rgba(34,197,94,.7);border-radius:12px;
+  border:1.5px solid rgba(34,197,94,.75);border-radius:12px;
   padding:9px 12px;display:flex;justify-content:space-between;align-items:center;
-  box-shadow:0 0 14px rgba(34,197,94,.2)
+  box-shadow:0 0 14px rgba(34,197,94,.22)
 }
 .hint-box b{color:#fff;font-size:14.5px;letter-spacing:.2px}
-.hint-time{font-variant-numeric:tabular-nums;color:#4ade80;font-weight:700;font-size:13px}
+.hint-time{font-variant-numeric:tabular-nums;color:#4ade80;font-weight:700;font-size:13.5px}
 .reply-row{display:flex;gap:8px;align-items:center}
 .reply-row input{
   flex:1;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
@@ -238,7 +238,7 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
   <div class="timer-track" id="timerTrack"><div class="timer-fill" id="timerFill"></div></div>
 
   <div class="statusbar">
-    <span id="clkSmall">05:44</span>
+    <span id="clkSmall">05:49</span>
     <div class="island"></div>
     <div class="battery"><span>5G</span><div class="bat-box"><div class="bat-fill"></div></div><span>81%</span></div>
   </div>
@@ -249,7 +249,7 @@ button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
 
     <section class="view home active" id="v-home">
       <div class="clock-wrap">
-        <div class="clock" id="clkBig">05:44</div>
+        <div class="clock" id="clkBig">05:49</div>
         <div class="date" id="dateLbl">Cumartesi, 26 Aralık</div>
         <div class="hud" id="hud">M.E.K</div>
       </div>
@@ -334,20 +334,23 @@ const dockApps = [
 const appMeta = Object.fromEntries([...gridApps, ...dockApps].map(([n, s, bg]) => [n, {sym:s, bg}]));
 
 const $ = id => document.getElementById(id);
+const WINDOW_MS = 4000;
+
 let tick, run = 0, notifTimer, lockTimer, barRaf, callTimer, note = "", song = 0;
 let waPhase = "init";
 let waCompleted = false;
+let gameOver = false;
 let currentApp = "";
+let activeApp = null;
+let windowExpiresAt = 0;
 let missed = 0;
 let dmBoxRef = null;
-let windowDeadline = 0;
 let activeTimeEl = null;
-const WINDOW_MS = 4000;
 
 const appState = {};
 const dmLogs = {};
 for (const a of chaseApps){
-  appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", targetPhrase: "" };
+  appState[a] = { blocked: false, msg: "", targetPhrase: "" };
   dmLogs[a] = [];
 }
 
@@ -358,13 +361,26 @@ const pick = () => lines[Math.floor(Math.random() * lines.length)];
 const pickPhrase = () => requiredPhrases[Math.floor(Math.random() * requiredPhrases.length)];
 const norm = s => s.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
 
+function isWindowAlive(appName){
+  return (
+    waCompleted &&
+    !gameOver &&
+    activeApp === appName &&
+    Date.now() < windowExpiresAt
+  );
+}
+
 function syncHud(){
   if (!waCompleted){ $("hud").textContent = "M.E.K"; return; }
-  const active = chaseApps.find(a => appState[a].window);
-  $("hud").textContent = active ? `${active} · açık` : `Kaçırılan: ${missed}`;
+  if (gameOver){ $("hud").textContent = "Oyun bitti"; }
+  else if (activeApp && Date.now() < windowExpiresAt){
+    $("hud").textContent = `${activeApp} · açık`;
+  } else {
+    $("hud").textContent = `Kaçırılan: ${missed}`;
+  }
   document.querySelectorAll(".app").forEach(el => {
     const name = el.getAttribute("aria-label");
-    el.classList.toggle("has-window", Boolean(appState[name]?.window));
+    el.classList.toggle("has-window", isWindowAlive(name));
   });
 }
 
@@ -385,21 +401,76 @@ function stopGreenBar(){
   $("timerFill").style.transform = "scaleX(0)";
   activeTimeEl = null;
 }
-function startGreenBar(durationMs){
+function startGreenBar(){
   stopGreenBar();
   const track = $("timerTrack"), fill = $("timerFill");
   track.classList.add("active");
-  const start = performance.now();
-  windowDeadline = start + durationMs;
-  function frame(now){
-    const remain = Math.max(0, windowDeadline - now);
-    const ratio = remain / durationMs;
+  function frame(){
+    const remain = Math.max(0, windowExpiresAt - Date.now());
+    const ratio = remain / WINDOW_MS;
     fill.style.transform = `scaleX(${ratio})`;
     if (activeTimeEl) activeTimeEl.textContent = `${(remain / 1000).toFixed(1)}s`;
-    if (ratio > 0) barRaf = requestAnimationFrame(frame);
-    else track.classList.remove("active");
+    if (remain > 0 && activeApp && !gameOver){
+      barRaf = requestAnimationFrame(frame);
+    } else {
+      track.classList.remove("active");
+    }
   }
   barRaf = requestAnimationFrame(frame);
+}
+
+function expireActiveWindow(openNext = true){
+  clearTimeout(lockTimer);
+  const expiredApp = activeApp;
+  activeApp = null;
+  windowExpiresAt = 0;
+  stopGreenBar();
+
+  if (expiredApp && !gameOver){
+    appState[expiredApp].blocked = true;
+    const endMsg = "final düet.";
+    if (expiredApp === "WhatsApp"){
+      pushWa("in", endMsg);
+      pushWa("sys", "engellendiniz");
+      $("waStatus").textContent = "engellendiniz";
+    } else {
+      dmLogs[expiredApp].push({side:"in", text: endMsg});
+      dmLogs[expiredApp].push({side:"sys", text: "engellendiniz"});
+    }
+    missed++;
+    notify(expiredApp, `${endMsg} · engellendiniz`);
+    if (currentApp === expiredApp) openApp(expiredApp);
+  }
+
+  syncHud();
+
+  if (openNext && waCompleted && !gameOver){
+    const pool = chaseApps.filter(a => a !== expiredApp);
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    if (next) openBriefWindow(next);
+  }
+}
+
+function openBriefWindow(targetApp){
+  if (!waCompleted || gameOver) return;
+  clearTimeout(lockTimer);
+  const msg = pick();
+  const phrase = pickPhrase();
+  activeApp = targetApp;
+  windowExpiresAt = Date.now() + WINDOW_MS;
+  appState[targetApp].blocked = false;
+  appState[targetApp].msg = msg;
+  appState[targetApp].targetPhrase = phrase;
+
+  notify(targetApp, msg);
+  startGreenBar();
+  syncHud();
+
+  lockTimer = setTimeout(() => {
+    if (activeApp === targetApp && !gameOver){
+      expireActiveWindow(true);
+    }
+  }, WINDOW_MS);
 }
 
 function showView(id){
@@ -412,47 +483,16 @@ function goHome(){
   $("callView").classList.remove("active");
   clearTimeout(callTimer);
   activeTimeEl = null;
-  if (waCompleted && currentApp && chaseApps.includes(currentApp)){
-    const st = appState[currentApp];
-    if (!st.lockedForever && !st.window){
-      const others = chaseApps.filter(a => a !== currentApp && !appState[a].lockedForever);
-      if (others.length){
-        const target = others[Math.floor(Math.random() * others.length)];
-        openBriefWindow(target);
-      }
-    }
+
+  // Açık olan uygulamadan çıkıldığında o pencere düşer ve başka uygulamaya geçer
+  if (waCompleted && !gameOver && currentApp && activeApp === currentApp){
+    expireActiveWindow(true);
   }
+
   currentApp = "";
   dmBoxRef = null;
   showView("v-home");
   syncHud();
-}
-
-function openBriefWindow(targetApp){
-  if (!waCompleted || appState[targetApp].lockedForever) return;
-  for (const a of chaseApps) appState[a].window = false;
-  const msg = pick();
-  const phrase = pickPhrase();
-  appState[targetApp].window = true;
-  appState[targetApp].blocked = false;
-  appState[targetApp].msg = msg;
-  appState[targetApp].targetPhrase = phrase;
-  notify(targetApp, msg);
-  startGreenBar(WINDOW_MS);
-  syncHud();
-
-  clearTimeout(lockTimer);
-  lockTimer = setTimeout(() => {
-    if (!appState[targetApp].window || appState[targetApp].lockedForever) return;
-    appState[targetApp].window = false;
-    appState[targetApp].blocked = true;
-    dmLogs[targetApp].push({side:"in", text: msg});
-    dmLogs[targetApp].push({side:"sys", text: "engellendiniz"});
-    missed++;
-    stopGreenBar();
-    syncHud();
-    if (currentApp === targetApp) openApp(targetApp);
-  }, WINDOW_MS);
 }
 
 function make(tag, cls, text){
@@ -495,7 +535,7 @@ function notify(app, text){
   n.replaceChildren(ic, txt);
   n.classList.add("show");
   clearTimeout(notifTimer);
-  notifTimer = setTimeout(() => n.classList.remove("show"), 3000);
+  notifTimer = setTimeout(() => n.classList.remove("show"), 2600);
   navigator.vibrate?.(120);
   shakePhone();
 }
@@ -507,17 +547,22 @@ function buildReplyComposer(appName){
 
   const hint = make("div", "hint-box");
   const hintLeft = make("span");
-  hintLeft.append("Yaz: ", make("b", "", target));
-  const timeBadge = make("span", "hint-time", `${Math.max(0, (windowDeadline - performance.now()) / 1000).toFixed(1)}s`);
+  hintLeft.append("Hint: ", make("b", "", target));
+  const timeBadge = make("span", "hint-time", `${Math.max(0, (windowExpiresAt - Date.now()) / 1000).toFixed(1)}s`);
   activeTimeEl = timeBadge;
   hint.append(hintLeft, timeBadge);
 
   const wrap = make("div", "reply-row");
   const input = make("input");
   input.value = "";
-  input.placeholder = target;
+  input.placeholder = "Hint'i birebir yaz…";
   input.autocomplete = "off";
+
   const sendBtn = btn("Gönder", () => {
+    if (!isWindowAlive(appName)){
+      expireActiveWindow(true);
+      return;
+    }
     if (norm(input.value) !== norm(target)){
       input.classList.remove("err");
       void input.offsetWidth;
@@ -527,10 +572,11 @@ function buildReplyComposer(appName){
     }
     playFinalTrap(appName, input.value.trim());
   }, "");
+
   input.onkeydown = e => { if (e.key === "Enter") sendBtn.click(); };
   wrap.append(input, sendBtn);
   box.append(hint, wrap);
-  setTimeout(() => input.focus(), 50);
+  setTimeout(() => input.focus(), 40);
   return box;
 }
 
@@ -554,13 +600,13 @@ async function runWaStoryAfterEfendim(){
   waPhase = "chatting";
   $("waReplies").replaceChildren();
   pushWa("out", "efendim");
-  await new Promise(r => setTimeout(r, 650));
+  await new Promise(r => setTimeout(r, 600));
   if (id !== run) return;
   pushWa("in", "bir şey soracağım");
-  await new Promise(r => setTimeout(r, 850));
+  await new Promise(r => setTimeout(r, 800));
   if (id !== run) return;
   pushWa("in", "son zamanlarda garip hissediyorum");
-  await new Promise(r => setTimeout(r, 900));
+  await new Promise(r => setTimeout(r, 850));
   if (id !== run) return;
   pushWa("in", "aramız bozuk mu");
   waPhase = "ask";
@@ -578,15 +624,14 @@ function triggerWaBlock(choice){
       if (id !== run) return;
       waPhase = "done";
       waCompleted = true;
-      for (const a of chaseApps){
-        appState[a].blocked = true;
-      }
-      appState.WhatsApp.msg = "baybay.";
-      dmLogs.WhatsApp.push({side:"sys", text:"M.E.K sizi engelledi."});
+      for (const a of chaseApps) appState[a].blocked = true;
       pushWa("sys", "engellendiniz");
       $("waStatus").textContent = "engellendiniz";
       renderWaReplies();
       syncHud();
+      // İlk kaçan kovalanır penceresini başka bir uygulamada aç
+      const others = chaseApps.filter(a => a !== "WhatsApp");
+      openBriefWindow(others[Math.floor(Math.random() * others.length)]);
     }, 650);
   }, 450);
 }
@@ -604,10 +649,9 @@ function renderWaReplies(){
     );
     r.append(rowEl);
   } else if (waPhase === "done"){
-    const st = appState.WhatsApp;
-    if (st.window){
+    if (isWindowAlive("WhatsApp")){
       r.append(buildReplyComposer("WhatsApp"));
-    } else if (st.lockedForever){
+    } else if (gameOver){
       r.append(btn("Kilitlendi", () => {}, "red"));
     } else {
       r.append(btn("Ana Ekrana Dön", goHome));
@@ -623,13 +667,15 @@ function openWA(){
     renderWaReplies();
     return;
   }
-  const st = appState.WhatsApp;
-  if (st.window){
-    pushWa("in", st.msg);
+  if (waCompleted && activeApp === "WhatsApp" && Date.now() >= windowExpiresAt){
+    expireActiveWindow(true);
+    return;
+  }
+  if (isWindowAlive("WhatsApp")){
     $("waStatus").textContent = "çevrimiçi · engel açıldı";
     renderWaReplies();
   } else if (waCompleted){
-    $("waStatus").textContent = st.lockedForever ? "kilitli" : "engellendiniz";
+    $("waStatus").textContent = gameOver ? "kilitli" : "engellendiniz";
     renderWaReplies();
   }
 }
@@ -652,10 +698,9 @@ function renderDmOnly(appName){
 
 async function playFinalTrap(appName, userText){
   const id = run;
-  const st = appState[appName];
-  st.window = false;
-  st.blocked = true;
-  st.lockedForever = true;
+  gameOver = true;
+  activeApp = null;
+  windowExpiresAt = 0;
   clearTimeout(lockTimer);
   stopGreenBar();
   syncHud();
@@ -819,10 +864,16 @@ function openApp(name){
     return screens[name]();
   }
 
+  // Süre kontrolü: aktif pencere dolduysa anında devret
+  if (waCompleted && activeApp && Date.now() >= windowExpiresAt){
+    expireActiveWindow(true);
+    return;
+  }
+
   const head = make("div", "chat-head");
   const av = make("div", "wa-av", "M.E.K");
   const info = make("div");
-  info.append(make("b", "", "M.E.K"), make("small", "", waCompleted ? (appState[name].window ? "çevrimiçi" : "son görülme yok") : "çevrimiçi"));
+  info.append(make("b", "", "M.E.K"), make("small", "", waCompleted ? (isWindowAlive(name) ? "çevrimiçi" : "son görülme yok") : "çevrimiçi"));
   head.append(av, info);
   add(head);
 
@@ -847,14 +898,13 @@ function openApp(name){
     return;
   }
 
-  const st = appState[name];
-  if (st.lockedForever){
+  if (gameOver){
     $("appState").textContent = "KİLİTLİ";
     shakePhone();
     add(row("engellendiniz", "Oyun bitti", "alert"));
-  } else if (st.window){
+  } else if (isWindowAlive(name)){
     $("appState").textContent = "AÇIK";
-    add(row(st.msg, "Süre bitmeden yaz!", "caught"));
+    add(row(appState[name].msg, "Süre dolmadan hint'i yaz!", "caught"));
     add(buildReplyComposer(name));
   } else {
     $("appState").textContent = "ENGELLİ";
@@ -888,10 +938,13 @@ function resetAll(){
   waLog.length = 0;
   waPhase = "init";
   waCompleted = false;
+  gameOver = false;
+  activeApp = null;
+  windowExpiresAt = 0;
   missed = 0;
   $("waStatus").textContent = "çevrimiçi";
   for (const a of chaseApps){
-    appState[a] = { blocked: false, window: false, lockedForever: false, msg: "", targetPhrase: "" };
+    appState[a] = { blocked: false, msg: "", targetPhrase: "" };
     dmLogs[a].length = 0;
   }
   syncHud();
